@@ -32,11 +32,10 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 
 # Copy application source code and docs
 COPY src /app/src
-COPY data /app/data
 COPY README.md /app/README.md
 
 # Permissions for non-root user
-RUN mkdir -p /app/data/index && \
+RUN mkdir -p /app/data/index /app/data/raw && \
     chown -R appuser:appgroup /app
 
 USER appuser
