@@ -1,0 +1,914 @@
+{
+  "dataset": "data/openalex_rag_eval_dataset.json",
+  "top_k": 5,
+  "answer_generation_enabled": false,
+  "systems": {
+    "hybrid": {
+      "query_count": 10,
+      "metrics": {
+        "recall@1": 0.3,
+        "recall@3": 0.6,
+        "recall@5": 0.7,
+        "recall@10": 0.7,
+        "mrr@1": 0.3,
+        "mrr@3": 0.41666666666666663,
+        "mrr@5": 0.4366666666666667,
+        "mrr@10": 0.4366666666666667,
+        "ndcg@1": 0.3,
+        "ndcg@3": 0.4630929753571458,
+        "ndcg@5": 0.5017782560805999,
+        "ndcg@10": 0.5017782560805999
+      },
+      "queries": [
+        {
+          "query": "Which work systematically compares RAG with GraphRAG?",
+          "relevant_chunk_ids": [
+            "W4407697889"
+          ],
+          "ranked_chunk_ids": [
+            "W4417097190",
+            "W7214274068",
+            "W7127950861",
+            "W7118778125"
+          ],
+          "metrics": {
+            "recall@1": 0.0,
+            "mrr@1": 0.0,
+            "ndcg@1": 0.0,
+            "recall@3": 0.0,
+            "mrr@3": 0.0,
+            "ndcg@3": 0.0,
+            "recall@5": 0.0,
+            "mrr@5": 0.0,
+            "ndcg@5": 0.0,
+            "recall@10": 0.0,
+            "mrr@10": 0.0,
+            "ndcg@10": 0.0
+          },
+          "latency_ms": 4964.043
+        },
+        {
+          "query": "Which work introduces GraphRAG for query-focused summarization over a corpus?",
+          "relevant_chunk_ids": [
+            "W4395686609"
+          ],
+          "ranked_chunk_ids": [
+            "W4395686609",
+            "W4417097190",
+            "W4407697889",
+            "W7213952763",
+            "W7171513516"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 46.074
+        },
+        {
+          "query": "Which work proposes learning to refine ambiguous queries in a RAG system?",
+          "relevant_chunk_ids": [
+            "W4393905017"
+          ],
+          "ranked_chunk_ids": [
+            "W7154267581",
+            "W4393905017",
+            "W4416037472",
+            "W7117236874",
+            "W4411514734"
+          ],
+          "metrics": {
+            "recall@1": 0.0,
+            "mrr@1": 0.0,
+            "ndcg@1": 0.0,
+            "recall@3": 1.0,
+            "mrr@3": 0.5,
+            "ndcg@3": 0.6309297535714575,
+            "recall@5": 1.0,
+            "mrr@5": 0.5,
+            "ndcg@5": 0.6309297535714575,
+            "recall@10": 1.0,
+            "mrr@10": 0.5,
+            "ndcg@10": 0.6309297535714575
+          },
+          "latency_ms": 46.189
+        },
+        {
+          "query": "Which work benchmarks retrieval-augmented generation on multi-hop queries?",
+          "relevant_chunk_ids": [
+            "W4391376072"
+          ],
+          "ranked_chunk_ids": [
+            "W7224291682",
+            "W7167484048",
+            "W7124170331",
+            "W7155407281",
+            "W7214959622"
+          ],
+          "metrics": {
+            "recall@1": 0.0,
+            "mrr@1": 0.0,
+            "ndcg@1": 0.0,
+            "recall@3": 0.0,
+            "mrr@3": 0.0,
+            "ndcg@3": 0.0,
+            "recall@5": 0.0,
+            "mrr@5": 0.0,
+            "ndcg@5": 0.0,
+            "recall@10": 0.0,
+            "mrr@10": 0.0,
+            "ndcg@10": 0.0
+          },
+          "latency_ms": 32.109
+        },
+        {
+          "query": "Which work introduces the Comprehensive RAG Benchmark?",
+          "relevant_chunk_ids": [
+            "W4415799040"
+          ],
+          "ranked_chunk_ids": [
+            "W4416042806",
+            "W7166036265",
+            "W7106811606",
+            "W4410516611",
+            "W7167484048"
+          ],
+          "metrics": {
+            "recall@1": 0.0,
+            "mrr@1": 0.0,
+            "ndcg@1": 0.0,
+            "recall@3": 0.0,
+            "mrr@3": 0.0,
+            "ndcg@3": 0.0,
+            "recall@5": 0.0,
+            "mrr@5": 0.0,
+            "ndcg@5": 0.0,
+            "recall@10": 0.0,
+            "mrr@10": 0.0,
+            "ndcg@10": 0.0
+          },
+          "latency_ms": 28.247
+        },
+        {
+          "query": "Which study compares standard RAG and Graph RAG to reduce LLM hallucinations in clinical protocols?",
+          "relevant_chunk_ids": [
+            "W7236962386"
+          ],
+          "ranked_chunk_ids": [
+            "W7236059914",
+            "W7222985462",
+            "W7236962386",
+            "W7163153842",
+            "W7236911293"
+          ],
+          "metrics": {
+            "recall@1": 0.0,
+            "mrr@1": 0.0,
+            "ndcg@1": 0.0,
+            "recall@3": 1.0,
+            "mrr@3": 0.3333333333333333,
+            "ndcg@3": 0.5,
+            "recall@5": 1.0,
+            "mrr@5": 0.3333333333333333,
+            "ndcg@5": 0.5,
+            "recall@10": 1.0,
+            "mrr@10": 0.3333333333333333,
+            "ndcg@10": 0.5
+          },
+          "latency_ms": 50.723
+        },
+        {
+          "query": "Which framework evaluates RAG systems using completeness, hallucination, and irrelevance metrics?",
+          "relevant_chunk_ids": [
+            "W4412945639"
+          ],
+          "ranked_chunk_ids": [
+            "W7170546444",
+            "W7215713453",
+            "W4410953402",
+            "W4417101737",
+            "W4412945639"
+          ],
+          "metrics": {
+            "recall@1": 0.0,
+            "mrr@1": 0.0,
+            "ndcg@1": 0.0,
+            "recall@3": 0.0,
+            "mrr@3": 0.0,
+            "ndcg@3": 0.0,
+            "recall@5": 1.0,
+            "mrr@5": 0.2,
+            "ndcg@5": 0.38685280723454163,
+            "recall@10": 1.0,
+            "mrr@10": 0.2,
+            "ndcg@10": 0.38685280723454163
+          },
+          "latency_ms": 44.898
+        },
+        {
+          "query": "Which work studies whether crowdsourcing can be used to write and judge RAG responses?",
+          "relevant_chunk_ids": [
+            "W4412377073"
+          ],
+          "ranked_chunk_ids": [
+            "W4412377073",
+            "W2386369649",
+            "W7157018028",
+            "W2184171701"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 51.483
+        },
+        {
+          "query": "Which benchmark provides human-curated answers and annotations of passages that support RAG answers?",
+          "relevant_chunk_ids": [
+            "W4412888015"
+          ],
+          "ranked_chunk_ids": [
+            "W4406237011",
+            "W7204571921",
+            "W4412888015",
+            "W7164169832",
+            "W7168373441"
+          ],
+          "metrics": {
+            "recall@1": 0.0,
+            "mrr@1": 0.0,
+            "ndcg@1": 0.0,
+            "recall@3": 1.0,
+            "mrr@3": 0.3333333333333333,
+            "ndcg@3": 0.5,
+            "recall@5": 1.0,
+            "mrr@5": 0.3333333333333333,
+            "ndcg@5": 0.5,
+            "recall@10": 1.0,
+            "mrr@10": 0.3333333333333333,
+            "ndcg@10": 0.5
+          },
+          "latency_ms": 38.748
+        },
+        {
+          "query": "Which study compares Graph RAG and Vector RAG for semistructured JSON data?",
+          "relevant_chunk_ids": [
+            "W7214948457"
+          ],
+          "ranked_chunk_ids": [
+            "W7214948457",
+            "W7151534273",
+            "W7167587398",
+            "W7170153295",
+            "W7236962386"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 35.95
+        }
+      ],
+      "latency_ms": {
+        "mean": 533.846,
+        "p95": 4964.043
+      }
+    },
+    "one_hop": {
+      "query_count": 10,
+      "metrics": {
+        "recall@1": 0.8,
+        "recall@3": 0.9,
+        "recall@5": 0.9,
+        "recall@10": 0.9,
+        "mrr@1": 0.8,
+        "mrr@3": 0.85,
+        "mrr@5": 0.85,
+        "mrr@10": 0.85,
+        "ndcg@1": 0.8,
+        "ndcg@3": 0.8630929753571458,
+        "ndcg@5": 0.8630929753571458,
+        "ndcg@10": 0.8630929753571458
+      },
+      "queries": [
+        {
+          "query": "Which work systematically compares RAG with GraphRAG?",
+          "relevant_chunk_ids": [
+            "W4407697889"
+          ],
+          "ranked_chunk_ids": [
+            "W7127950861",
+            "W7222990367",
+            "W7166839281",
+            "W7170038903",
+            "W7213952763"
+          ],
+          "metrics": {
+            "recall@1": 0.0,
+            "mrr@1": 0.0,
+            "ndcg@1": 0.0,
+            "recall@3": 0.0,
+            "mrr@3": 0.0,
+            "ndcg@3": 0.0,
+            "recall@5": 0.0,
+            "mrr@5": 0.0,
+            "ndcg@5": 0.0,
+            "recall@10": 0.0,
+            "mrr@10": 0.0,
+            "ndcg@10": 0.0
+          },
+          "latency_ms": 323.71
+        },
+        {
+          "query": "Which work introduces GraphRAG for query-focused summarization over a corpus?",
+          "relevant_chunk_ids": [
+            "W4395686609"
+          ],
+          "ranked_chunk_ids": [
+            "W4395686609",
+            "W7213952763",
+            "W7171513516",
+            "W4407697889",
+            "W7160895057"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 668.177
+        },
+        {
+          "query": "Which work proposes learning to refine ambiguous queries in a RAG system?",
+          "relevant_chunk_ids": [
+            "W4393905017"
+          ],
+          "ranked_chunk_ids": [
+            "W4393905017",
+            "W7163124191",
+            "W7166876680",
+            "W4403853662",
+            "W4417510442"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 385.262
+        },
+        {
+          "query": "Which work benchmarks retrieval-augmented generation on multi-hop queries?",
+          "relevant_chunk_ids": [
+            "W4391376072"
+          ],
+          "ranked_chunk_ids": [
+            "W4391376072",
+            "W7163814756",
+            "W7117271432",
+            "W7163812980",
+            "W7224291682"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 436.436
+        },
+        {
+          "query": "Which work introduces the Comprehensive RAG Benchmark?",
+          "relevant_chunk_ids": [
+            "W4415799040"
+          ],
+          "ranked_chunk_ids": [
+            "W4415799040",
+            "W4417097190",
+            "W7221763711",
+            "W4416017163",
+            "W7125367238"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 526.152
+        },
+        {
+          "query": "Which study compares standard RAG and Graph RAG to reduce LLM hallucinations in clinical protocols?",
+          "relevant_chunk_ids": [
+            "W7236962386"
+          ],
+          "ranked_chunk_ids": [
+            "W7236962386",
+            "W7236911293",
+            "W4410887058",
+            "W4407054581",
+            "W7224119116"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 213.951
+        },
+        {
+          "query": "Which framework evaluates RAG systems using completeness, hallucination, and irrelevance metrics?",
+          "relevant_chunk_ids": [
+            "W4412945639"
+          ],
+          "ranked_chunk_ids": [
+            "W4410953402",
+            "W4412945639",
+            "W7171290893",
+            "W7170546444",
+            "W7118640556"
+          ],
+          "metrics": {
+            "recall@1": 0.0,
+            "mrr@1": 0.0,
+            "ndcg@1": 0.0,
+            "recall@3": 1.0,
+            "mrr@3": 0.5,
+            "ndcg@3": 0.6309297535714575,
+            "recall@5": 1.0,
+            "mrr@5": 0.5,
+            "ndcg@5": 0.6309297535714575,
+            "recall@10": 1.0,
+            "mrr@10": 0.5,
+            "ndcg@10": 0.6309297535714575
+          },
+          "latency_ms": 278.417
+        },
+        {
+          "query": "Which work studies whether crowdsourcing can be used to write and judge RAG responses?",
+          "relevant_chunk_ids": [
+            "W4412377073"
+          ],
+          "ranked_chunk_ids": [
+            "W4412377073",
+            "W7214092005",
+            "W7168423013",
+            "W2386369649",
+            "W7214019883"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 335.281
+        },
+        {
+          "query": "Which benchmark provides human-curated answers and annotations of passages that support RAG answers?",
+          "relevant_chunk_ids": [
+            "W4412888015"
+          ],
+          "ranked_chunk_ids": [
+            "W4412888015",
+            "W4406237011",
+            "W4412376941",
+            "W4407174849",
+            "W7172394580"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 378.08
+        },
+        {
+          "query": "Which study compares Graph RAG and Vector RAG for semistructured JSON data?",
+          "relevant_chunk_ids": [
+            "W7214948457"
+          ],
+          "ranked_chunk_ids": [
+            "W7214948457",
+            "W4389984066",
+            "W2970641574",
+            "W7118168871",
+            "W4416034797"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 212.998
+        }
+      ],
+      "latency_ms": {
+        "mean": 375.846,
+        "p95": 668.177
+      }
+    },
+    "community": {
+      "query_count": 10,
+      "metrics": {
+        "recall@1": 0.5,
+        "recall@3": 0.7,
+        "recall@5": 0.7,
+        "recall@10": 0.7,
+        "mrr@1": 0.5,
+        "mrr@3": 0.6,
+        "mrr@5": 0.6,
+        "mrr@10": 0.6,
+        "ndcg@1": 0.5,
+        "ndcg@3": 0.6261859507142915,
+        "ndcg@5": 0.6261859507142915,
+        "ndcg@10": 0.6261859507142915
+      },
+      "queries": [
+        {
+          "query": "Which work systematically compares RAG with GraphRAG?",
+          "relevant_chunk_ids": [
+            "W4407697889"
+          ],
+          "ranked_chunk_ids": [
+            "W7166839281",
+            "W7170038903",
+            "W7162430206",
+            "W7148180439",
+            "W4417403847"
+          ],
+          "metrics": {
+            "recall@1": 0.0,
+            "mrr@1": 0.0,
+            "ndcg@1": 0.0,
+            "recall@3": 0.0,
+            "mrr@3": 0.0,
+            "ndcg@3": 0.0,
+            "recall@5": 0.0,
+            "mrr@5": 0.0,
+            "ndcg@5": 0.0,
+            "recall@10": 0.0,
+            "mrr@10": 0.0,
+            "ndcg@10": 0.0
+          },
+          "latency_ms": 146.264
+        },
+        {
+          "query": "Which work introduces GraphRAG for query-focused summarization over a corpus?",
+          "relevant_chunk_ids": [
+            "W4395686609"
+          ],
+          "ranked_chunk_ids": [
+            "W4395686609",
+            "W7213952763",
+            "W7234844099",
+            "W7140108411",
+            "W7131883812"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 182.601
+        },
+        {
+          "query": "Which work proposes learning to refine ambiguous queries in a RAG system?",
+          "relevant_chunk_ids": [
+            "W4393905017"
+          ],
+          "ranked_chunk_ids": [
+            "W7225178341",
+            "W4393905017",
+            "W7166876680",
+            "W7153021077",
+            "W4412951416"
+          ],
+          "metrics": {
+            "recall@1": 0.0,
+            "mrr@1": 0.0,
+            "ndcg@1": 0.0,
+            "recall@3": 1.0,
+            "mrr@3": 0.5,
+            "ndcg@3": 0.6309297535714575,
+            "recall@5": 1.0,
+            "mrr@5": 0.5,
+            "ndcg@5": 0.6309297535714575,
+            "recall@10": 1.0,
+            "mrr@10": 0.5,
+            "ndcg@10": 0.6309297535714575
+          },
+          "latency_ms": 229.715
+        },
+        {
+          "query": "Which work benchmarks retrieval-augmented generation on multi-hop queries?",
+          "relevant_chunk_ids": [
+            "W4391376072"
+          ],
+          "ranked_chunk_ids": [
+            "W4391376072",
+            "W7171543967",
+            "W7222949794",
+            "W7204897765",
+            "W4414588074"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 141.887
+        },
+        {
+          "query": "Which work introduces the Comprehensive RAG Benchmark?",
+          "relevant_chunk_ids": [
+            "W4415799040"
+          ],
+          "ranked_chunk_ids": [
+            "W4415799040",
+            "W2067718818",
+            "W4391376033",
+            "W7221763711",
+            "W7106840894"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 141.471
+        },
+        {
+          "query": "Which study compares standard RAG and Graph RAG to reduce LLM hallucinations in clinical protocols?",
+          "relevant_chunk_ids": [
+            "W7236962386"
+          ],
+          "ranked_chunk_ids": [
+            "W7236962386",
+            "W7155071246",
+            "W7166655821",
+            "W4405728682",
+            "W7133639030"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 145.214
+        },
+        {
+          "query": "Which framework evaluates RAG systems using completeness, hallucination, and irrelevance metrics?",
+          "relevant_chunk_ids": [
+            "W4412945639"
+          ],
+          "ranked_chunk_ids": [
+            "W4412378037",
+            "W7171290893",
+            "W4410953402",
+            "W7118640556",
+            "W7202148032"
+          ],
+          "metrics": {
+            "recall@1": 0.0,
+            "mrr@1": 0.0,
+            "ndcg@1": 0.0,
+            "recall@3": 0.0,
+            "mrr@3": 0.0,
+            "ndcg@3": 0.0,
+            "recall@5": 0.0,
+            "mrr@5": 0.0,
+            "ndcg@5": 0.0,
+            "recall@10": 0.0,
+            "mrr@10": 0.0,
+            "ndcg@10": 0.0
+          },
+          "latency_ms": 144.966
+        },
+        {
+          "query": "Which work studies whether crowdsourcing can be used to write and judge RAG responses?",
+          "relevant_chunk_ids": [
+            "W4412377073"
+          ],
+          "ranked_chunk_ids": [
+            "W4398185878",
+            "W4402385989",
+            "W4416037863",
+            "W7154564698",
+            "W7161603071"
+          ],
+          "metrics": {
+            "recall@1": 0.0,
+            "mrr@1": 0.0,
+            "ndcg@1": 0.0,
+            "recall@3": 0.0,
+            "mrr@3": 0.0,
+            "ndcg@3": 0.0,
+            "recall@5": 0.0,
+            "mrr@5": 0.0,
+            "ndcg@5": 0.0,
+            "recall@10": 0.0,
+            "mrr@10": 0.0,
+            "ndcg@10": 0.0
+          },
+          "latency_ms": 135.397
+        },
+        {
+          "query": "Which benchmark provides human-curated answers and annotations of passages that support RAG answers?",
+          "relevant_chunk_ids": [
+            "W4412888015"
+          ],
+          "ranked_chunk_ids": [
+            "W4412376941",
+            "W4412888015",
+            "W7167026052",
+            "W7203613842",
+            "W7236954463"
+          ],
+          "metrics": {
+            "recall@1": 0.0,
+            "mrr@1": 0.0,
+            "ndcg@1": 0.0,
+            "recall@3": 1.0,
+            "mrr@3": 0.5,
+            "ndcg@3": 0.6309297535714575,
+            "recall@5": 1.0,
+            "mrr@5": 0.5,
+            "ndcg@5": 0.6309297535714575,
+            "recall@10": 1.0,
+            "mrr@10": 0.5,
+            "ndcg@10": 0.6309297535714575
+          },
+          "latency_ms": 234.181
+        },
+        {
+          "query": "Which study compares Graph RAG and Vector RAG for semistructured JSON data?",
+          "relevant_chunk_ids": [
+            "W7214948457"
+          ],
+          "ranked_chunk_ids": [
+            "W7214948457",
+            "W7204481146",
+            "W7169840276",
+            "W4415276736",
+            "W4414386550"
+          ],
+          "metrics": {
+            "recall@1": 1.0,
+            "mrr@1": 1.0,
+            "ndcg@1": 1.0,
+            "recall@3": 1.0,
+            "mrr@3": 1.0,
+            "ndcg@3": 1.0,
+            "recall@5": 1.0,
+            "mrr@5": 1.0,
+            "ndcg@5": 1.0,
+            "recall@10": 1.0,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0
+          },
+          "latency_ms": 146.35
+        }
+      ],
+      "latency_ms": {
+        "mean": 164.804,
+        "p95": 234.181
+      }
+    }
+  }
+}

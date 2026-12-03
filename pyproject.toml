@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openalex-rag-platform"
+version = "0.1.0"
+description = "Experimental platform comparing vector RAG and Neo4j GraphRAG over OpenAlex"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "fastapi>=0.110.0",
+    "uvicorn[standard]>=0.28.0",
+    "pydantic>=2.6.0",
+    "pydantic-settings>=2.2.0",
+    "qdrant-client>=1.8.0",
+    "rank-bm25>=0.2.2",
+    "sentence-transformers>=2.5.0",
+    "httpx>=0.27.0",
+    "python-multipart>=0.0.9",
+    "numpy>=1.24.0",
+    "neo4j>=5.20.0",
+    "pyalex>=0.15.0",
+    "networkx>=3.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "ruff>=0.3.0",
+    "mypy>=1.9.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = []
+
+[tool.pytest.ini_options]
+testpaths = ["src"]
+python_files = ["*_test.py", "test_*.py"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+markers = ["integration: exercises the API with isolated real storage adapters"]

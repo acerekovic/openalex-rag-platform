@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>OpenAlex Research Assistant</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f8fa;
+        --surface: #ffffff;
+        --surface-subtle: #f0f4f8;
+        --text: #0f172a;
+        --muted: #475569;
+        --border: #cbd5e1;
+        --accent: #0f172a;
+        --accent-hover: #1e293b;
+        --focus: #2563eb;
+        --cited-bg: #eff6ff;
+        --cited-border: #2563eb;
+        --error-bg: #fef2f2;
+        --error-text: #991b1b;
+        --error-border: #fecaca;
+        --warn-bg: #fffbeb;
+        --warn-text: #92400e;
+        --radius: 12px;
+        font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+      }
+
+      .app-shell {
+        max-width: 1160px;
+        margin: 0 auto;
+        padding: 32px 20px 80px;
+      }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 24px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .eyebrow {
+        margin: 0 0 4px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.5rem, 3vw, 2rem);
+        letter-spacing: -0.02em;
+      }
+
+      .subtitle {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+      }
+
+      .card h2 {
+        margin: 0 0 12px;
+        font-size: 1rem;
+        font-weight: 700;
+      }
+
+      .field { margin-bottom: 16px; }
+
+      label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+
+      textarea, select, input[type="number"] {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.925rem;
+      }
+
+      textarea {
+        min-height: 120px;
+        padding: 10px 12px;
+        resize: vertical;
+      }
+
+      select, input[type="number"] {
+        padding: 8px 10px;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 110px;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .toggles {
+        display: grid;
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .checkbox-row input {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--accent);
+      }
+
+      .btn-primary {
+        width: 100%;
+        padding: 10px 16px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        font: inherit;
+        font-size: 0.925rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+      .btn-primary:disabled { opacity: 0.65; cursor: wait; }
+
+      .citation-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 10px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface-subtle);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .citation-pill:hover {
+        border-color: var(--cited-border);
+        background: var(--cited-bg);
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+
+      .notice {
+        margin-top: 14px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        font-size: 0.875rem;
+      }
+
+      .notice.error {
+        background: var(--error-bg);
+        border-color: var(--error-border);
+        color: var(--error-text);
+      }
+
+      .notice.warn {
+        background: var(--warn-bg);
+        color: var(--warn-text);
+      }
+
+      [hidden] { display: none !important; }
+
+      .results-stack {
+        display: grid;
+        gap: 16px;
+      }
+
+      .meta-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .answer-body {
+        margin: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      .citations-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .chunks-list {
+        display: grid;
+        gap: 12px;
+      }
+
+      .chunk-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 18px 20px;
+        scroll-margin-top: 20px;
+      }
+
+      .chunk-card.is-cited {
+        border-color: var(--cited-border);
+        background: var(--cited-bg);
+      }
+
+      .chunk-card h3 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+      }
+
+      .chunk-meta {
+        margin: 0 0 10px;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+
+      .chunk-passage {
+        margin: 10px 0 0;
+        padding-left: 12px;
+        border-left: 3px solid var(--border);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 0.925rem;
+      }
+
+      .chunk-abstract {
+        margin: 8px 0 0;
+        font-size: 0.875rem;
+        color: var(--muted);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      details summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+
+      details pre {
+        margin: 10px 0 0;
+        padding: 12px;
+        border-radius: 8px;
+        background: var(--surface-subtle);
+        overflow: auto;
+        font-size: 0.8rem;
+      }
+
+      @media (max-width: 860px) {
+        .workspace { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">OpenAlex Research Corpus</p>
+          <h1>OpenAlex Research Assistant</h1>
+        </div>
+        <p class="subtitle">Hybrid RAG, one-hop graph retrieval, and cited synthesis</p>
+      </header>
+
+      <div class="workspace">
+        <section class="card" aria-labelledby="query-heading">
+          <h2 id="query-heading">Query</h2>
+          <form id="query-form">
+            <div class="field">
+              <label for="query">Research question</label>
+              <textarea
+                id="query"
+                name="query"
+                required
+                maxlength="2000"
+                placeholder="Which works study graph retrieval for scientific literature?"
+              ></textarea>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <label for="retrieval-mode">Mode</label>
+                <select id="retrieval-mode" name="retrieval-mode">
+                  <option value="hybrid">Hybrid RAG</option>
+                  <option value="one_hop">One-hop GraphRAG</option>
+                </select>
+              </div>
+              <div>
+                <label for="top-k">Top K</label>
+                <input id="top-k" name="top-k" type="number" min="1" max="100" value="5">
+              </div>
+            </div>
+
+            <div class="toggles">
+              <label class="checkbox-row">
+                <input id="generate" type="checkbox" checked>
+                Generate cited answer
+              </label>
+              <label class="checkbox-row">
+                <input id="debug" type="checkbox">
+                Include retrieval debug info
+              </label>
+            </div>
+
+            <button id="submit" class="btn-primary" type="submit">Search documents</button>
+          </form>
+
+          <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+        </section>
+
+        <section id="results" class="results-stack" hidden aria-live="polite">
+          <div class="card">
+            <div class="meta-bar">
+              <span id="request-meta"></span>
+              <span id="retrieval-status"></span>
+            </div>
+          </div>
+
+          <section id="answer-panel" class="card" hidden>
+            <h2>Synthesized Answer</h2>
+            <p id="answer" class="answer-body"></p>
+            <p id="abstention" class="notice warn" hidden></p>
+            <div id="citations" class="citations-list"></div>
+          </section>
+
+          <details id="debug-panel" class="card" hidden>
+            <summary>Retrieval debug payload</summary>
+            <pre id="debug-data"></pre>
+          </details>
+
+          <section aria-labelledby="evidence-heading">
+            <h2 id="evidence-heading" style="margin: 0 0 12px; font-size: 1rem;">Retrieved Evidence</h2>
+            <div id="chunks" class="chunks-list"></div>
+          </section>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      const form = document.querySelector("#query-form");
+      const submitButton = document.querySelector("#submit");
+      const notice = document.querySelector("#notice");
+      const resultsSection = document.querySelector("#results");
+      const chunksContainer = document.querySelector("#chunks");
+      const citationTargets = new Map();
+
+      function showNotice(message, variant = "info") {
+        notice.textContent = message;
+        notice.className = `notice${variant === "error" ? " error" : variant === "warn" ? " warn" : ""}`;
+        notice.hidden = false;
+      }
+
+      function addEl(parent, tag, text, className) {
+        const el = document.createElement(tag);
+        if (text !== undefined && text !== null) el.textContent = text;
+        if (className) el.className = className;
+        parent.append(el);
+        return el;
+      }
+
+      function renderResponse(data, elapsedMs) {
+        chunksContainer.replaceChildren();
+        citationTargets.clear();
+        resultsSection.hidden = false;
+
+        const results = Array.isArray(data.results) ? data.results : [];
+        const retrieval = data.retrieval || {};
+        const unitLabel = retrieval.executed_mode === "hybrid" ? "passages" : "works";
+
+        document.querySelector("#request-meta").textContent =
+          `${(elapsedMs / 1000).toFixed(1)}s · ${results.length} ${unitLabel}`;
+
+        const statusParts = [
+          retrieval.executed_mode || "unknown",
+          retrieval.degraded ? "degraded" : "ready",
+        ];
+        if (Array.isArray(retrieval.warnings) && retrieval.warnings.length > 0) {
+          statusParts.push(retrieval.warnings.join(", "));
+        }
+        document.querySelector("#retrieval-status").textContent = statusParts.join(" · ");
+
+        for (const [index, chunk] of results.entries()) {
+          const article = document.createElement("article");
+          article.className = "chunk-card";
+          article.id = `chunk-${index}`;
+          article.tabIndex = -1;
+          citationTargets.set(chunk.chunk_id, article);
+
+          const metadata = chunk.metadata || {};
+          addEl(article, "h3", metadata.title || chunk.doc_id);
+
+          const authors = (metadata.authors || [])
+            .map((author) => author?.name)
+            .filter(Boolean)
+            .join(", ");
+          const detailsLine = [
+            authors,
+            metadata.publication_year,
+            metadata.source,
+            chunk.chunk_id,
+            `score ${chunk.score}`,
+            chunk.dense_rank == null ? null : `dense #${chunk.dense_rank}`,
+            chunk.sparse_rank == null ? null : `sparse #${chunk.sparse_rank}`,
+          ].filter(Boolean).join(" · ");
+          addEl(article, "p", detailsLine, "chunk-meta");
+
+          if (metadata.abstract) {
+            addEl(article, "p", metadata.abstract, "chunk-abstract");
+          }
+
+          const graphLinks = Array.isArray(metadata.relationships)
+            ? metadata.relationships
+                .slice(0, 8)
+                .map((item) => `${item.source} — ${item.relation} → ${item.target}`)
+                .join("; ")
+            : "";
+          if (graphLinks) {
+            addEl(article, "p", `Graph links: ${graphLinks}`, "chunk-meta");
+          }
+
+          addEl(article, "p", chunk.content, "chunk-passage");
+          chunksContainer.append(article);
+        }
+
+        const answerPanel = document.querySelector("#answer-panel");
+        const abstention = document.querySelector("#abstention");
+        const citations = document.querySelector("#citations");
+        citations.replaceChildren();
+        abstention.hidden = true;
+        answerPanel.hidden = !data.answer;
+
+        if (data.answer) {
+          document.querySelector("#answer").textContent = data.answer.answer || "";
+          if (data.answer.abstained) {
+            abstention.textContent = "The model abstained because the retrieved context did not support an answer.";
+            abstention.hidden = false;
+          }
+
+          const citationList = Array.isArray(data.answer.citations) ? data.answer.citations : [];
+          for (const citation of citationList) {
+            const target = citationTargets.get(citation.chunk_id);
+            if (target) {
+              target.classList.add("is-cited");
+              const btn = addEl(citations, "button", citation.chunk_id, "citation-pill");
+              btn.type = "button";
+              btn.addEventListener("click", () => {
+                target.scrollIntoView({ behavior: "smooth", block: "center" });
+                target.focus({ preventScroll: true });
+              });
+            } else {
+              addEl(citations, "span", `${citation.chunk_id} (unmatched)`, "chunk-meta");
+            }
+          }
+          if (citationList.length === 0) {
+            addEl(citations, "span", "No citations returned.", "chunk-meta");
+          }
+        }
+
+        const debugPanel = document.querySelector("#debug-panel");
+        debugPanel.hidden = !data.debug_info;
+        debugPanel.open = Boolean(data.debug_info);
+        if (data.debug_info) {
+          document.querySelector("#debug-data").textContent =
+            JSON.stringify(data.debug_info, null, 2);
+        }
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const query = document.querySelector("#query").value.trim();
+        const topK = Number(document.querySelector("#top-k").value);
+
+        if (!query) {
+          showNotice("Enter a research question first.", "error");
+          return;
+        }
+        if (!Number.isInteger(topK) || topK < 1 || topK > 100) {
+          showNotice("Top K must be a whole number from 1 to 100.", "error");
+          return;
+        }
+
+        notice.hidden = true;
+        resultsSection.hidden = true;
+        submitButton.disabled = true;
+        submitButton.textContent = "Searching…";
+        const startedAt = performance.now();
+
+        try {
+          const response = await fetch("/query", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              query,
+              top_k: topK,
+              retrieval_mode: document.querySelector("#retrieval-mode").value,
+              generate: document.querySelector("#generate").checked,
+              debug: document.querySelector("#debug").checked,
+            }),
+          });
+
+          const rawText = await response.text();
+          let data = null;
+          try {
+            data = rawText ? JSON.parse(rawText) : {};
+          } catch {
+            throw new Error(`Invalid JSON response (${response.status}).`);
+          }
+
+          if (!response.ok) {
+            const err = data?.error || {};
+            throw new Error(err.message || `Request failed with status ${response.status}.`);
+          }
+
+          renderResponse(data, performance.now() - startedAt);
+        } catch (error) {
+          showNotice(error instanceof Error ? error.message : "Request failed.", "error");
+        } finally {
+          submitButton.disabled = false;
+          submitButton.textContent = "Search documents";
+        }
+      });
+    </script>
+  </body>
+</html>
