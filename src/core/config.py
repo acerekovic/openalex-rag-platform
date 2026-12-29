@@ -1,3 +1,5 @@
+"""Application settings loaded from environment variables and .env files."""
+
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -25,7 +27,7 @@ class Settings(BaseSettings):
 
     # Qdrant Vector Store
     qdrant_url: str = "http://localhost:6333"
-    qdrant_timeout_s: float = 5.0
+    qdrant_timeout_s: int = 5
     qdrant_collection_name: str = "openalex_works"
     embedding_model_name: str = "all-MiniLM-L6-v2"
 
@@ -49,4 +51,9 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
+    """Returns the cached application settings instance.
+
+    Returns:
+        Settings loaded from the process environment and configured env file.
+    """
     return Settings()

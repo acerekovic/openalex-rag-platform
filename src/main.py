@@ -1,7 +1,9 @@
+"""Create and configure the FastAPI application."""
+
 from __future__ import annotations
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,6 +28,8 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class RetrievalState:
+    """Tracks readiness and initialization errors for retrieval backends."""
+
     dense_ready: bool
     sparse_ready: bool
     dense_error: str | None = None
@@ -47,18 +51,26 @@ def create_app(
         generation_provider: Optional provider for answer generation.
 
     Returns:
-        Configured FastAPI application.
+        The configured FastAPI application.
     """
     app_settings = settings or get_settings()
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+        """Initializes retrieval resources and closes them at application exit.
+
+        Args:
+            app: FastAPI application whose state receives initialized services.
+
+        Yields:
+            Control to the running application after startup completes.
+        """
         logger.info(
-        "Ollama config at startup: base_url=%r model=%r timeout_s=%r",
-        app_settings.ollama_base_url,
-        app_settings.ollama_model,
-        app_settings.generation_timeout_s,
-)       
+            "Ollama config at startup: base_url=%r model=%r timeout_s=%r",
+            app_settings.ollama_base_url,
+            app_settings.ollama_model,
+            app_settings.generation_timeout_s,
+        )
         if qdrant_client_factory is not None:
             qdrant_client = qdrant_client_factory()
         else:
@@ -76,10 +88,14 @@ def create_app(
             try:
                 qdrant_client.get_collections()
                 encoder_constructor = encoder_factory or DenseEncoder
-                encoder = encoder_constructor(model_name=app_settings.embedding_model_name)
+                encoder = encoder_constructor(
+                    app_settings.embedding_model_name
+                )
                 embeddings = encoder.encode(["startup warmup"])
                 if not embeddings or not embeddings[0]:
-                    raise RuntimeError("Dense encoder returned no embedding during startup.")
+                    raise RuntimeError(
+                        "Dense encoder returned no embedding during startup."
+                    )
 
                 dense_retriever = DenseRetriever(
                     client=qdrant_client,
@@ -92,18 +108,24 @@ def create_app(
                 logger.exception("Dense retrieval unavailable during startup")
 
             try:
-                sparse_retriever = SparseRetriever(index_path=app_settings.bm25_index_path)
+                sparse_retriever = SparseRetriever(
+                    index_path=app_settings.bm25_index_path
+                )
                 state.sparse_ready = sparse_retriever.reload()
                 if not state.sparse_ready:
                     state.sparse_error = "Sparse index does not exist."
                     logger.warning("Sparse index is missing during startup")
             except SparseIndexUnavailableError as exc:
                 state.sparse_error = str(exc)
-                logger.warning("Sparse index unavailable during startup; running without sparse")
+                logger.warning(
+                    "Sparse index unavailable during startup; "
+                    "running without sparse"
+                )
 
             if not state.dense_ready and not state.sparse_ready:
                 raise RuntimeError(
-                    "Neither dense nor sparse retrieval initialized during startup."
+                    "Neither dense nor sparse retrieval initialized "
+                    "during startup."
                 )
 
             app.state.settings = app_settings
@@ -146,7 +168,9 @@ def create_app(
             try:
                 qdrant_client.close()
             except Exception:
-                logger.exception("Failed to close Qdrant client during application shutdown")
+                logger.exception(
+                    "Failed to close Qdrant client during application shutdown"
+                )
 
     app = FastAPI(
         title=app_settings.app_name,
@@ -157,6 +181,11 @@ def create_app(
 
     @app.get("/", include_in_schema=False)
     async def root() -> FileResponse:
+        """Serves the local query interface.
+
+        Returns:
+            HTML response containing the application UI.
+        """
         ui_path = Path(__file__).parent / "ui" / "index.html"
         return FileResponse(ui_path, media_type="text/html")
 

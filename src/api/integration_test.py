@@ -1,3 +1,5 @@
+"""Integration tests for API behavior with isolated storage adapters."""
+
 from pathlib import Path
 
 import pytest
@@ -8,9 +10,10 @@ from src.core.config import Settings
 from src.indexing.vector import DualIndexer
 from src.main import create_app
 from src.processing.documents import chunks_for_work, prepare_work
+from src.retrieval.dense import DenseEncoder
 
 
-class FixedEncoder:
+class FixedEncoder(DenseEncoder):
     def __init__(self, model_name: str) -> None:
         self.model_name = model_name
 
@@ -37,18 +40,24 @@ def test_batch_indexing_and_api_query_uses_isolated_stores_and_http_schema(
                 "retrieval.": [6],
             },
             "authorships": [
-                {"author": {"id": "https://openalex.org/A1", "display_name": "Ada Lovelace"}}
+                {
+                    "author": {
+                        "id": "https://openalex.org/A1",
+                        "display_name": "Ada Lovelace",
+                    }
+                }
             ],
             "topics": [],
             "referenced_works": [],
         }
     )
     bm25_index_path = tmp_path / "indexes" / "bm25.pkl"
-    settings = Settings(
-        _env_file=None,
-        bm25_index_path=bm25_index_path,
-        qdrant_collection_name="integration_docs",
-        embedding_model_name="fixed-test-encoder",
+    settings = Settings.model_validate(
+        {
+            "bm25_index_path": bm25_index_path,
+            "qdrant_collection_name": "integration_docs",
+            "embedding_model_name": "fixed-test-encoder",
+        }
     )
 
     test_app = create_app(
@@ -58,8 +67,8 @@ def test_batch_indexing_and_api_query_uses_isolated_stores_and_http_schema(
     )
     with TestClient(test_app) as client:
         indexer = DualIndexer(
-            qdrant_client=client.app.state.qdrant_client,
-            dense_encoder=client.app.state.dense_encoder,
+            qdrant_client=test_app.state.qdrant_client,
+            dense_encoder=test_app.state.dense_encoder,
             bm25_index_path=bm25_index_path,
             collection_name="integration_docs",
         )
@@ -68,9 +77,9 @@ def test_batch_indexing_and_api_query_uses_isolated_stores_and_http_schema(
         assert index_response.indexed_documents == 1
         assert index_response.total_chunks == 1
         assert bm25_index_path.is_file()
-        assert client.app.state.sparse_retriever.reload()
-        client.app.state.retrieval_state.sparse_ready = True
-        points, next_offset = client.app.state.qdrant_client.scroll(
+        assert test_app.state.sparse_retriever.reload()
+        test_app.state.retrieval_state.sparse_ready = True
+        points, next_offset = test_app.state.qdrant_client.scroll(
             collection_name="integration_docs",
             limit=10,
             with_payload=True,
@@ -81,7 +90,10 @@ def test_batch_indexing_and_api_query_uses_isolated_stores_and_http_schema(
 
         query_response = client.post(
             "/query",
-            json={"query": "What combines BM25 and dense retrieval?", "top_k": 2},
+            json={
+                "query": "What combines BM25 and dense retrieval?",
+                "top_k": 2,
+            },
         )
 
     assert query_response.status_code == 200
@@ -95,11 +107,19 @@ def test_batch_indexing_and_api_query_uses_isolated_stores_and_http_schema(
         "warnings": [],
     }
     assert "W123#c000" in {result["chunk_id"] for result in body["results"]}
-    assert any("BM25 and dense retrieval" in result["content"] for result in body["results"])
+    assert any(
+        "BM25 and dense retrieval" in result["content"]
+        for result in body["results"]
+    )
     result = next(item for item in body["results"] if item["doc_id"] == "W123")
-    assert result["metadata"]["title"] == "Hybrid Retrieval for Research Metadata"
+    assert (
+        result["metadata"]["title"] == "Hybrid Retrieval for Research Metadata"
+    )
     assert result["metadata"]["authors"] == [
         {"id": "https://openalex.org/A1", "name": "Ada Lovelace"}
     ]
     assert result["metadata"]["publication_year"] == 2024
-    assert "This work combines BM25 and dense retrieval." in result["metadata"]["abstract"]
+    assert (
+        "This work combines BM25 and dense retrieval."
+        in result["metadata"]["abstract"]
+    )

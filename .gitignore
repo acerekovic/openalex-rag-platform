@@ -39,6 +39,7 @@ data/index/*
 data/raw/*
 !data/raw/.gitkeep
 data/*.json
+!data/openalex_rag_eval_dataset.json
 !data/.gitkeep
 qdrant_data/
 neo4j_data/
@@ -46,6 +47,7 @@ valkey_data/
 ollama_data/
 
 # IDE / Editors
+.DS_Store
 .vscode/
 .idea/
 *.swp

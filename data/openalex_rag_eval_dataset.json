@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Which work systematically compares RAG with GraphRAG?",
+    "relevant_work_ids": ["W4407697889"]
+  },
+  {
+    "query": "Which work introduces GraphRAG for query-focused summarization over a corpus?",
+    "relevant_work_ids": ["W4395686609"]
+  },
+  {
+    "query": "Which work proposes learning to refine ambiguous queries in a RAG system?",
+    "relevant_work_ids": ["W4393905017"]
+  },
+  {
+    "query": "Which work benchmarks retrieval-augmented generation on multi-hop queries?",
+    "relevant_work_ids": ["W4391376072"]
+  },
+  {
+    "query": "Which work introduces the Comprehensive RAG Benchmark?",
+    "relevant_work_ids": ["W4415799040"]
+  },
+  {
+    "query": "Which study compares standard RAG and Graph RAG to reduce LLM hallucinations in clinical protocols?",
+    "relevant_work_ids": ["W7236962386"]
+  },
+  {
+    "query": "Which framework evaluates RAG systems using completeness, hallucination, and irrelevance metrics?",
+    "relevant_work_ids": ["W4412945639"]
+  },
+  {
+    "query": "Which work studies whether crowdsourcing can be used to write and judge RAG responses?",
+    "relevant_work_ids": ["W4412377073"]
+  },
+  {
+    "query": "Which benchmark provides human-curated answers and annotations of passages that support RAG answers?",
+    "relevant_work_ids": ["W4412888015"]
+  },
+  {
+    "query": "Which study compares Graph RAG and Vector RAG for semistructured JSON data?",
+    "relevant_work_ids": ["W7214948457"]
+  }
+]

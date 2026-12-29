@@ -1,3 +1,5 @@
+"""Download a filtered OpenAlex work sample to a local JSONL file."""
+
 from __future__ import annotations
 
 import argparse
@@ -8,7 +10,7 @@ from pathlib import Path
 
 from pyalex import Works, config
 
-DEFAULT_LIMIT = 5_000
+DEFAULT_LIMIT = 10_000
 OPENALEX_MAX_RETRIES = 5
 OPENALEX_RETRY_BACKOFF_S = 2.0
 DEFAULT_PER_PAGE = 100
@@ -100,8 +102,9 @@ def download_snapshot(
     if partial_path.exists():
         if not metadata_path.exists():
             raise ValueError(
-                f"Found {partial_path} without resume metadata at {metadata_path}; "
-                "rename or remove the partial file before starting a new download."
+                f"Found {partial_path} without resume metadata at "
+                f"{metadata_path}; rename or remove the partial file before "
+                "starting a new download."
             )
         stored_metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
         if any(
@@ -110,8 +113,9 @@ def download_snapshot(
             if key != "last_completed_page"
         ):
             raise ValueError(
-                f"Partial download settings in {metadata_path} do not match this "
-                "request. Use the original settings or move the partial files aside."
+                f"Partial download settings in {metadata_path} do not match "
+                "this request. Use the original settings or move the partial "
+                "files aside."
             )
         completed_count = 0
         unique_records = []
@@ -135,7 +139,9 @@ def download_snapshot(
                     seen_work_ids.add(canonical_work_id)
         completed_count = len(unique_records)
         if partial_path.stat().st_size:
-            normalized_partial_path = partial_path.with_name(partial_path.name + ".tmp")
+            normalized_partial_path = partial_path.with_name(
+                partial_path.name + ".tmp"
+            )
             normalized_partial_path.write_text(
                 "".join(
                     json.dumps(record, ensure_ascii=False) + "\n"
@@ -144,7 +150,9 @@ def download_snapshot(
                 encoding="utf-8",
             )
             normalized_partial_path.replace(partial_path)
-        stored_metadata.setdefault("last_completed_page", completed_count // per_page)
+        stored_metadata.setdefault(
+            "last_completed_page", completed_count // per_page
+        )
     else:
         completed_count = 0
         stored_metadata = requested_metadata.copy()
@@ -152,13 +160,15 @@ def download_snapshot(
 
     if completed_count > limit:
         raise ValueError(
-            f"Partial download contains {completed_count} works, above requested "
-            f"limit {limit}; move it aside and restart."
+            f"Partial download contains {completed_count} works, above "
+            f"requested limit {limit}; move it aside and restart."
         )
     if completed_count == limit:
         partial_path.replace(output_path)
         metadata_path.unlink(missing_ok=True)
-        print(f"Completed existing partial download with {completed_count} works.")
+        print(
+            f"Completed existing partial download with {completed_count} works."
+        )
         return completed_count
 
     start_page = int(stored_metadata["last_completed_page"]) + 1
@@ -189,7 +199,9 @@ def download_snapshot(
                     canonical_work_id = work_id.rstrip("/").rsplit("/", 1)[-1]
                     if canonical_work_id in seen_work_ids:
                         continue
-                    partial_file.write(json.dumps(record, ensure_ascii=False) + "\n")
+                    partial_file.write(
+                        json.dumps(record, ensure_ascii=False) + "\n"
+                    )
                     seen_work_ids.add(canonical_work_id)
                     completed_count += 1
                 partial_file.flush()
@@ -241,8 +253,11 @@ def main() -> None:
     )
     parser.add_argument(
         "--search",
-        default="RAG",
-        help="OpenAlex Works search phrase (default: RAG)",
+        default="retrieval-augmented generation",
+        help=(
+            "OpenAlex Works search phrase "
+            "(default: retrieval-augmented generation)"
+        ),
     )
     parser.add_argument(
         "--limit",
@@ -254,7 +269,10 @@ def main() -> None:
         "--per-page",
         type=int,
         default=DEFAULT_PER_PAGE,
-        help=f"Results per API page, from 1 to {MAX_PER_PAGE} (default: {DEFAULT_PER_PAGE})",
+        help=(
+            f"Results per API page, from 1 to {MAX_PER_PAGE} "
+            f"(default: {DEFAULT_PER_PAGE})"
+        ),
     )
     parser.add_argument(
         "--output",

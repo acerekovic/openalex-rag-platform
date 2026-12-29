@@ -33,7 +33,7 @@ dev = [
 ]
 
 [tool.ruff]
-line-length = 100
+line-length = 80
 target-version = "py39"
 
 [tool.ruff.lint]
@@ -41,8 +41,8 @@ select = ["E", "F", "I", "B", "UP"]
 ignore = []
 
 [tool.pytest.ini_options]
-testpaths = ["src"]
-python_files = ["*_test.py", "test_*.py"]
+testpaths = ["src", "scripts"]
+python_files = ["*_test.py"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]

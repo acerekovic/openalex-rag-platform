@@ -1,10 +1,16 @@
+"""Tests for dense embedding and retrieval behavior."""
+
 from __future__ import annotations
 
 import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from src.retrieval.dense import DenseCollectionMissing, DenseEncoder, DenseRetriever
+from src.retrieval.dense import (
+    DenseCollectionMissing,
+    DenseEncoder,
+    DenseRetriever,
+)
 
 
 class TestDenseEncoder(unittest.TestCase):
@@ -77,7 +83,9 @@ class TestDenseRetriever(unittest.TestCase):
             limit=3,
         )
 
-    def test_search_uses_point_id_and_zero_score_for_missing_payload_fields(self) -> None:
+    def test_search_uses_point_id_and_zero_score_for_missing_payload_fields(
+        self,
+    ) -> None:
         self.client.get_collections.return_value.collections = [
             SimpleNamespace(name="test_collection")
         ]
@@ -107,9 +115,13 @@ class TestDenseRetriever(unittest.TestCase):
         self.client.query_points.assert_not_called()
 
     def test_qdrant_availability_error_is_reported(self) -> None:
-        self.client.get_collections.side_effect = RuntimeError("Qdrant unavailable")
+        self.client.get_collections.side_effect = RuntimeError(
+            "Qdrant unavailable"
+        )
 
-        with self.assertRaisesRegex(RuntimeError, "Failed to connect to Qdrant"):
+        with self.assertRaisesRegex(
+            RuntimeError, "Failed to connect to Qdrant"
+        ):
             self.retriever.search("replica")
 
         self.encoder.encode.assert_not_called()

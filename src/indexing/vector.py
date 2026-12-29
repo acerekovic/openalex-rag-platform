@@ -1,3 +1,5 @@
+"""Index document chunks in Qdrant and a persisted BM25 store."""
+
 from __future__ import annotations
 
 import os
@@ -7,7 +9,12 @@ import uuid
 from pathlib import Path
 
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointIdsList, PointStruct, VectorParams
+from qdrant_client.models import (
+    Distance,
+    PointIdsList,
+    PointStruct,
+    VectorParams,
+)
 from rank_bm25 import BM25Okapi
 
 from src.api.schemas import DocumentChunk
@@ -29,6 +36,15 @@ class DualIndexer:
         bm25_index_path: Path | str | None = None,
         collection_name: str | None = None,
     ) -> None:
+        """Initializes the indexer and its storage dependencies.
+
+        Args:
+            qdrant_client: Optional Qdrant client instance.
+            dense_encoder: Optional encoder used to create dense vectors.
+            chunker: Optional Markdown chunker used by file-based indexing.
+            bm25_index_path: Optional destination for the persisted BM25 index.
+            collection_name: Optional Qdrant collection name.
+        """
         self.chunker = chunker
         self.encoder = dense_encoder or DenseEncoder()
         self.bm25_index_path = (
@@ -41,20 +57,25 @@ class DualIndexer:
             if collection_name is not None
             else get_settings().qdrant_collection_name
         )
-        self.qdrant_url = get_settings().qdrant_url if qdrant_client is None else ""
+        self.qdrant_url = (
+            get_settings().qdrant_url if qdrant_client is None else ""
+        )
         self._qdrant_client = qdrant_client
 
     @property
     def client(self) -> QdrantClient:
+        """Returns the lazily initialized Qdrant client."""
         if self._qdrant_client is None:
             self._qdrant_client = QdrantClient(url=self.qdrant_url)
         return self._qdrant_client
 
-    def _discover_files(self, file_paths: list[str] | None = None) -> list[Path]:
+    def _discover_files(
+        self, file_paths: list[str] | None = None
+    ) -> list[Path]:
         """Resolve explicitly supplied Markdown files.
 
         Args:
-            file_paths: File paths to include, or ``None`` if no paths were supplied.
+            file_paths: Paths to include, or ``None`` if none were supplied.
 
         Returns:
             Existing files from the supplied paths.
@@ -63,7 +84,9 @@ class DualIndexer:
             return []
         return [Path(path) for path in file_paths if Path(path).is_file()]
 
-    def _build_sparse_index(self, chunks: list[DocumentChunk]) -> dict[str, object]:
+    def _build_sparse_index(
+        self, chunks: list[DocumentChunk]
+    ) -> dict[str, object]:
         """Build a BM25 index payload without publishing it.
 
         Args:
@@ -144,12 +167,14 @@ class DualIndexer:
             if offset is None:
                 return point_ids
 
-    def _index_dense(self, chunks: list[DocumentChunk], force_reindex: bool = False) -> set[str]:
+    def _index_dense(
+        self, chunks: list[DocumentChunk], force_reindex: bool = False
+    ) -> set[str]:
         """Upsert dense vectors and identify obsolete points when reindexing.
 
         Args:
             chunks: Document chunks to encode and upsert.
-            force_reindex: Whether to identify old points absent from this input.
+            force_reindex: Whether to identify old points absent from the input.
 
         Returns:
             IDs of points that should be removed after the upsert.
@@ -218,7 +243,7 @@ class DualIndexer:
 
         Args:
             file_paths: Markdown file paths to index.
-            force_reindex: Whether to remove previously indexed points not in the input.
+            force_reindex: Whether to remove old points absent from the input.
 
         Returns:
             Result describing the indexing operation.
@@ -253,8 +278,8 @@ class DualIndexer:
 
         Args:
             chunks: Chunks to index.
-            indexed_documents: Number of source documents represented by the chunks.
-            force_reindex: Whether to remove previously indexed points not in the input.
+            indexed_documents: Number of source documents represented by chunks.
+            force_reindex: Whether to remove old points absent from the input.
 
         Returns:
             Result describing the indexing operation.
@@ -266,7 +291,9 @@ class DualIndexer:
         )
         if not chunks:
             return IndexingResult(
-                status="empty_documents" if document_count else "no_documents_found",
+                status="empty_documents"
+                if document_count
+                else "no_documents_found",
                 indexed_documents=document_count,
                 total_chunks=0,
             )

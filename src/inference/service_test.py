@@ -1,3 +1,5 @@
+"""Tests for grounded answer generation and citation validation."""
+
 from __future__ import annotations
 
 import unittest
@@ -35,7 +37,8 @@ class TestAnswerGenerator(unittest.TestCase):
 
     def test_returns_valid_answer_citing_retrieved_context(self) -> None:
         provider = StaticProvider(
-            '{"answer":"Use pg_ctl promote.","citations":[{"chunk_id":"runbook#c001"}],'
+            '{"answer":"Use pg_ctl promote.",'
+            '"citations":[{"chunk_id":"runbook#c001"}],'
             '"abstained":false}'
         )
 
@@ -51,11 +54,25 @@ class TestAnswerGenerator(unittest.TestCase):
         self.assertIn("TITLE: Database Failover", provider.prompt)
         self.assertIn("AUTHORS: Ada", provider.prompt)
         self.assertIn("PUBLICATION_YEAR: 2025", provider.prompt)
-        self.assertIn("ABSTRACT: A study of safe database failover.", provider.prompt)
+        self.assertIn(
+            "ABSTRACT: A study of safe database failover.", provider.prompt
+        )
         self.assertIn("WORK_ID is not a citation ID", provider.prompt)
+        self.assertIn("Retrieved chunks are ordered", provider.prompt)
+        self.assertIn("with its exact TITLE", provider.prompt)
+        self.assertIn(
+            "brief summary of its topic and findings", provider.prompt
+        )
+        self.assertIn(
+            "do not return only the title when an abstract or passage is "
+            "available",
+            provider.prompt,
+        )
         self.assertIn("properties", provider.response_schema)
         self.assertEqual(
-            provider.response_schema["$defs"]["Citation"]["properties"]["chunk_id"]["enum"],
+            provider.response_schema["$defs"]["Citation"]["properties"][
+                "chunk_id"
+            ]["enum"],
             ["runbook#c001"],
         )
 
@@ -68,7 +85,9 @@ class TestAnswerGenerator(unittest.TestCase):
         with self.assertRaisesRegex(AnswerGenerationError, "not retrieved"):
             AnswerGenerator(provider).generate("How?", [self.chunk])
 
-    def test_converts_answer_without_citation_or_abstention_to_abstention(self) -> None:
+    def test_converts_answer_without_citation_or_abstention_to_abstention(
+        self,
+    ) -> None:
         provider = StaticProvider(
             '{"answer":"Promote it.","citations":[],"abstained":false}'
         )
@@ -91,7 +110,8 @@ class TestAnswerGenerator(unittest.TestCase):
 
     def test_accepts_abstention_without_context(self) -> None:
         provider = StaticProvider(
-            '{"answer":"I do not have enough context.","citations":[],"abstained":true}'
+            '{"answer":"I do not have enough context.",'
+            '"citations":[],"abstained":true}'
         )
 
         answer = AnswerGenerator(provider).generate("How?", [])
@@ -101,7 +121,9 @@ class TestAnswerGenerator(unittest.TestCase):
 
     def test_rejects_invalid_provider_json(self) -> None:
         with self.assertRaisesRegex(AnswerGenerationError, "invalid response"):
-            AnswerGenerator(StaticProvider("not json")).generate("How?", [self.chunk])
+            AnswerGenerator(StaticProvider("not json")).generate(
+                "How?", [self.chunk]
+            )
 
 
 if __name__ == "__main__":

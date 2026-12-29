@@ -1,3 +1,5 @@
+"""Prepare OpenAlex records and split their fields into retrieval chunks."""
+
 from __future__ import annotations
 
 import re
@@ -26,7 +28,9 @@ def reconstruct_abstract(inverted_index: Any) -> str:
                     positions[index] = token
     if not positions:
         return ""
-    return " ".join(positions.get(index, "") for index in range(max(positions) + 1)).strip()
+    return " ".join(
+        positions.get(index, "") for index in range(max(positions) + 1)
+    ).strip()
 
 
 def prepare_work(work: dict[str, Any]) -> dict[str, Any]:
@@ -54,21 +58,35 @@ def prepare_work(work: dict[str, Any]) -> dict[str, Any]:
     authors = []
     if isinstance(authorships, list):
         for authorship in authorships:
-            author = authorship.get("author") if isinstance(authorship, dict) else None
+            author = (
+                authorship.get("author")
+                if isinstance(authorship, dict)
+                else None
+            )
             if isinstance(author, dict) and author.get("id"):
-                authors.append({"id": author["id"], "name": author.get("display_name", "")})
+                authors.append(
+                    {"id": author["id"], "name": author.get("display_name", "")}
+                )
 
     topics = work.get("topics")
     if not isinstance(topics, list):
         topics = work.get("concepts", [])
-    prepared_topics = [
-        {"id": topic["id"], "name": topic.get("display_name", "")}
-        for topic in topics
-        if isinstance(topic, dict) and topic.get("id")
-    ] if isinstance(topics, list) else []
+    prepared_topics = (
+        [
+            {"id": topic["id"], "name": topic.get("display_name", "")}
+            for topic in topics
+            if isinstance(topic, dict) and topic.get("id")
+        ]
+        if isinstance(topics, list)
+        else []
+    )
 
     primary_location = work.get("primary_location") or {}
-    source = primary_location.get("source") if isinstance(primary_location, dict) else {}
+    source = (
+        primary_location.get("source")
+        if isinstance(primary_location, dict)
+        else {}
+    )
     return {
         "id": raw_id.rstrip("/").rsplit("/", 1)[-1],
         "openalex_id": raw_id,
@@ -80,14 +98,18 @@ def prepare_work(work: dict[str, Any]) -> dict[str, Any]:
         "authors": authors,
         "topics": prepared_topics,
         "referenced_works": [
-            item for item in work.get("referenced_works", []) if isinstance(item, str)
+            item
+            for item in work.get("referenced_works", [])
+            if isinstance(item, str)
         ],
-        "source": source.get("display_name", "") if isinstance(source, dict) else "",
+        "source": source.get("display_name", "")
+        if isinstance(source, dict)
+        else "",
     }
 
 
 def _split_text(text: str, max_chunk_chars: int) -> list[str]:
-    """Split plain text into whitespace-delimited chunks within a character limit.
+    """Splits plain text into whitespace-delimited chunks within a limit.
 
     Args:
         text: Text to split.
@@ -104,7 +126,10 @@ def _split_text(text: str, max_chunk_chars: int) -> list[str]:
     current_length = 0
     for word in text.split():
         additional_length = len(word) + (1 if current_words else 0)
-        if current_words and current_length + additional_length > max_chunk_chars:
+        if (
+            current_words
+            and current_length + additional_length > max_chunk_chars
+        ):
             chunks.append(" ".join(current_words))
             current_words = []
             current_length = 0
@@ -120,7 +145,7 @@ def chunks_for_work(
     work: dict[str, Any],
     max_chunk_chars: int = 1200,
 ) -> list[DocumentChunk]:
-    """Create plain-text retrieval chunks directly from a prepared OpenAlex work.
+    """Creates plain-text retrieval chunks from a prepared OpenAlex work.
 
     Args:
         work: Prepared OpenAlex work record.
@@ -132,8 +157,12 @@ def chunks_for_work(
     Raises:
         ValueError: If ``max_chunk_chars`` is less than one.
     """
-    authors = ", ".join(author["name"] for author in work["authors"] if author["name"])
-    topics = ", ".join(topic["name"] for topic in work["topics"] if topic["name"])
+    authors = ", ".join(
+        author["name"] for author in work["authors"] if author["name"]
+    )
+    topics = ", ".join(
+        topic["name"] for topic in work["topics"] if topic["name"]
+    )
     content = "\n".join(
         (
             f"Title: {work['title']}",
@@ -171,7 +200,7 @@ def chunks_for_work(
 
 
 class MarkdownChunker:
-    """Split Markdown into chunks while preserving heading context and code blocks."""
+    """Splits Markdown while preserving heading context and code blocks."""
 
     def __init__(self, max_chunk_chars: int = 1200) -> None:
         """Initialize the chunker.
@@ -231,24 +260,26 @@ class MarkdownChunker:
             # 1. Handle Code Fences (``` or ~~~)
             if stripped.startswith("```") or stripped.startswith("~~~"):
                 fence_tag = stripped[:3]
-                if not in_code_block:
-                    # Flush any regular text before entering code block
-                    if current_lines:
-                        current_blocks.append("\n".join(current_lines))
-                        current_lines = []
-                    in_code_block = True
-                    code_fence = fence_tag
+                if in_code_block and not stripped.startswith(code_fence):
                     current_lines.append(line)
                     continue
-                else:
-                    # Closing code fence
-                    if stripped.startswith(code_fence):
-                        current_lines.append(line)
-                        current_blocks.append("\n".join(current_lines))
-                        current_lines = []
-                        in_code_block = False
-                        code_fence = ""
-                        continue
+
+                if in_code_block:
+                    current_lines.append(line)
+                    current_blocks.append("\n".join(current_lines))
+                    current_lines = []
+                    in_code_block = False
+                    code_fence = ""
+                    continue
+
+                # Flush any regular text before entering code block
+                if current_lines:
+                    current_blocks.append("\n".join(current_lines))
+                    current_lines = []
+                in_code_block = True
+                code_fence = fence_tag
+                current_lines.append(line)
+                continue
 
             # If inside a code block, keep collecting lines
             if in_code_block:
@@ -283,12 +314,12 @@ class MarkdownChunker:
                 continue
 
             # 3. Handle Paragraph Separations (empty lines)
-            if not stripped:
-                if current_lines:
-                    current_blocks.append("\n".join(current_lines))
-                    current_lines = []
-            else:
+            if stripped:
                 current_lines.append(line)
+                continue
+            if current_lines:
+                current_blocks.append("\n".join(current_lines))
+                current_lines = []
 
         # Flush any remaining lines at the end of file
         if current_lines:
@@ -333,7 +364,9 @@ class MarkdownChunker:
             block_len = len(block)
 
             # If adding this block exceeds limit, finalize the previous chunk
-            if (current_chars + block_len) > self.max_chunk_chars and current_chunk_blocks:
+            if (
+                current_chars + block_len
+            ) > self.max_chunk_chars and current_chunk_blocks:
                 content_str = "\n\n".join(current_chunk_blocks).strip()
                 if content_str:
                     chunks.append(
@@ -344,7 +377,8 @@ class MarkdownChunker:
                             section_path=list(section_path),
                             metadata={
                                 "char_count": len(content_str),
-                                "has_code": "```" in content_str or "~~~" in content_str,
+                                "has_code": "```" in content_str
+                                or "~~~" in content_str,
                             },
                         )
                     )
@@ -367,7 +401,8 @@ class MarkdownChunker:
                         section_path=list(section_path),
                         metadata={
                             "char_count": len(content_str),
-                            "has_code": "```" in content_str or "~~~" in content_str,
+                            "has_code": "```" in content_str
+                            or "~~~" in content_str,
                         },
                     )
                 )

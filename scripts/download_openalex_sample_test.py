@@ -1,5 +1,9 @@
+"""Tests for downloading resumable OpenAlex work samples."""
+
 import json
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -41,23 +45,53 @@ def test_fetch_papers_rejects_invalid_limits() -> None:
         fetch_papers("RAG", limit=0)
 
 
-def test_configure_openalex_sets_rate_limit_retries(monkeypatch) -> None:
+@patch("scripts.download_openalex_sample.download_snapshot")
+@patch("scripts.download_openalex_sample._configure_openalex")
+def test_main_defaults_to_20_000_works(
+    mock_configure: MagicMock,
+    mock_download: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Use the default corpus size when no --limit is given."""
+    output_path = tmp_path / "works.jsonl"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["download_openalex_sample.py", "--output", str(output_path)],
+    )
+
+    download_openalex_sample.main()
+
+    mock_configure.assert_called_once_with()
+    mock_download.assert_called_once_with(
+        "retrieval-augmented generation",
+        output_path,
+        limit=10_000,
+        per_page=100,
+    )
+
+
+def test_configure_openalex_sets_rate_limit_retries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Configure API credentials and exponential backoff for rate limits."""
-    for key in ("api_key", "email", "max_retries", "retry_backoff_factor"):
-        monkeypatch.setattr(
-            download_openalex_sample.config,
-            key,
-            getattr(download_openalex_sample.config, key),
-        )
+    config = SimpleNamespace(
+        api_key=None,
+        email=None,
+        max_retries=0,
+        retry_backoff_factor=0.0,
+    )
+    monkeypatch.setattr(download_openalex_sample, "config", config)
     monkeypatch.setenv("OPENALEX_API_KEY", "test-key")
     monkeypatch.setenv("OPENALEX_MAILTO", "test@example.com")
 
     download_openalex_sample._configure_openalex()
 
-    assert download_openalex_sample.config.api_key == "test-key"
-    assert download_openalex_sample.config.email == "test@example.com"
-    assert download_openalex_sample.config.max_retries == 5
-    assert download_openalex_sample.config.retry_backoff_factor == 2.0
+    assert config.api_key == "test-key"
+    assert config.email == "test@example.com"
+    assert config.max_retries == 5
+    assert config.retry_backoff_factor == 2.0
 
 
 @patch("scripts.download_openalex_sample.time.sleep")
@@ -147,11 +181,11 @@ def test_download_snapshot_preserves_completed_pages_on_failure(
     """Keep earlier complete pages available if a later request fails."""
     query = mock_works.return_value.search.return_value
 
-    def failing_pages(**kwargs):
+    def failing_pages(**_kwargs):
         """Yield one complete page and fail on the next page request.
 
         Args:
-            kwargs: Pagination options passed by the downloader.
+            _kwargs: Pagination options passed by the downloader.
 
         Yields:
             A complete first page before simulating a later API failure.
@@ -159,6 +193,7 @@ def test_download_snapshot_preserves_completed_pages_on_failure(
         Raises:
             RuntimeError: To simulate OpenAlex rejecting the next request.
         """
+        del _kwargs
         yield [{"id": "W1"}, {"id": "W2"}]
         raise RuntimeError("rate limited")
 
@@ -181,7 +216,7 @@ def test_download_snapshot_skips_duplicate_work_ids_between_pages(
     mock_sleep: MagicMock,
     tmp_path: Path,
 ) -> None:
-    """Avoid duplicate works when the API result ordering shifts between pages."""
+    """Avoids duplicate works when API result ordering shifts between pages."""
     query = mock_works.return_value.search.return_value
     query.filter.return_value.paginate.return_value = [
         [{"id": "https://openalex.org/W1"}, {"id": "https://openalex.org/W2"}],

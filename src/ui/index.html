@@ -387,6 +387,7 @@
 
           <section aria-labelledby="evidence-heading">
             <h2 id="evidence-heading" style="margin: 0 0 12px; font-size: 1rem;">Retrieved Evidence</h2>
+            <p class="chunk-meta">Ranked by relevance score (highest first)</p>
             <div id="chunks" class="chunks-list"></div>
           </section>
         </section>
@@ -420,7 +421,9 @@
         citationTargets.clear();
         resultsSection.hidden = false;
 
-        const results = Array.isArray(data.results) ? data.results : [];
+        const results = Array.isArray(data.results)
+          ? [...data.results].sort((a, b) => b.score - a.score)
+          : [];
         const retrieval = data.retrieval || {};
         const unitLabel = retrieval.executed_mode === "hybrid" ? "passages" : "works";
 
@@ -451,6 +454,7 @@
             .filter(Boolean)
             .join(", ");
           const detailsLine = [
+            `rank #${index + 1}`,
             authors,
             metadata.publication_year,
             metadata.source,

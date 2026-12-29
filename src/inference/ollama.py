@@ -1,3 +1,5 @@
+"""Ollama chat provider for schema-constrained answer generation."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -16,7 +18,9 @@ class OllamaProvider:
         timeout_s: Maximum time in seconds to wait for an HTTP operation.
     """
 
-    def __init__(self, base_url: str, model: str, timeout_s: float = 30.0) -> None:
+    def __init__(
+        self, base_url: str, model: str, timeout_s: float = 30.0
+    ) -> None:
         """Initialize the provider with a server, model, and request timeout.
 
         Args:
@@ -44,7 +48,7 @@ class OllamaProvider:
             Generated message content as a string.
 
         Raises:
-            AnswerGenerationError: If the request fails or the response is invalid.
+            AnswerGenerationError: If the request fails or returns invalid data.
         """
         try:
             with httpx.Client(timeout=self.timeout_s) as client:
@@ -61,7 +65,8 @@ class OllamaProvider:
                 payload = response.json()
         except httpx.HTTPStatusError as exc:
             raise AnswerGenerationError(
-                f"Ollama returned HTTP {exc.response.status_code} for /api/chat."
+                "Ollama returned HTTP "
+                f"{exc.response.status_code} for /api/chat."
             ) from exc
         except httpx.TimeoutException as exc:
             raise AnswerGenerationError(
@@ -70,9 +75,13 @@ class OllamaProvider:
             ) from exc
         except httpx.HTTPError as exc:
             detail = str(exc).strip() or type(exc).__name__
-            raise AnswerGenerationError(f"Ollama request failed: {detail}") from exc
+            raise AnswerGenerationError(
+                f"Ollama request failed: {detail}"
+            ) from exc
         except ValueError as exc:
-            raise AnswerGenerationError("Ollama returned invalid JSON.") from exc
+            raise AnswerGenerationError(
+                "Ollama returned invalid JSON."
+            ) from exc
 
         try:
             content = payload["message"]["content"]
@@ -81,5 +90,7 @@ class OllamaProvider:
                 "Ollama response did not contain generated message content."
             ) from exc
         if not isinstance(content, str):
-            raise AnswerGenerationError("Ollama generated content was not text.")
+            raise AnswerGenerationError(
+                "Ollama generated content was not text."
+            )
         return content

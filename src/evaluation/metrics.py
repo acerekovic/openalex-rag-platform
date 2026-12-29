@@ -1,3 +1,5 @@
+"""Dataset validation and ranking metrics for retrieval evaluations."""
+
 from __future__ import annotations
 
 import json
@@ -9,6 +11,8 @@ from typing import Any
 
 @dataclass(frozen=True)
 class EvaluationExample:
+    """Evaluation query and the chunk IDs judged relevant to it."""
+
     query: str
     relevant_chunk_ids: list[str]
 
@@ -37,17 +41,24 @@ def load_eval_dataset(path: Path) -> list[EvaluationExample]:
         query = row.get("query")
         relevant_chunk_ids = row.get("relevant_chunk_ids")
         if not isinstance(query, str) or not query.strip():
-            raise ValueError(f"Dataset entry {index} must have a non-empty query.")
+            raise ValueError(
+                f"Dataset entry {index} must have a non-empty query."
+            )
         if (
             not isinstance(relevant_chunk_ids, list)
             or not relevant_chunk_ids
-            or any(not isinstance(chunk_id, str) or not chunk_id for chunk_id in relevant_chunk_ids)
+            or any(
+                not isinstance(chunk_id, str) or not chunk_id
+                for chunk_id in relevant_chunk_ids
+            )
         ):
             raise ValueError(
                 f"Dataset entry {index} must have non-empty relevant_chunk_ids."
             )
         if len(set(relevant_chunk_ids)) != len(relevant_chunk_ids):
-            raise ValueError(f"Dataset entry {index} contains duplicate relevant chunk IDs.")
+            raise ValueError(
+                f"Dataset entry {index} contains duplicate relevant chunk IDs."
+            )
 
         examples.append(
             EvaluationExample(
@@ -59,8 +70,10 @@ def load_eval_dataset(path: Path) -> list[EvaluationExample]:
     return examples
 
 
-def recall_at_k(relevant_chunk_ids: list[str], ranked_chunk_ids: list[str], k: int) -> float:
-    """Calculate the fraction of relevant chunks found in the first ``k`` results.
+def recall_at_k(
+    relevant_chunk_ids: list[str], ranked_chunk_ids: list[str], k: int
+) -> float:
+    """Calculates the fraction of relevant chunks in the first ``k`` results.
 
     Args:
         relevant_chunk_ids: IDs considered relevant to the query.
@@ -96,7 +109,8 @@ def reciprocal_rank_at_k(
         k: Number of top-ranked results to evaluate.
 
     Returns:
-        Reciprocal rank of the first relevant result, or ``0.0`` if none is found.
+        Reciprocal rank of the first relevant result, or ``0.0`` if none
+        is found.
 
     Raises:
         ValueError: If ``k`` is not positive or no relevant IDs are supplied.
@@ -113,7 +127,9 @@ def reciprocal_rank_at_k(
     return 0.0
 
 
-def ndcg_at_k(relevant_chunk_ids: list[str], ranked_chunk_ids: list[str], k: int) -> float:
+def ndcg_at_k(
+    relevant_chunk_ids: list[str], ranked_chunk_ids: list[str], k: int
+) -> float:
     """Calculate normalized discounted cumulative gain for binary relevance.
 
     Args:
@@ -140,8 +156,7 @@ def ndcg_at_k(relevant_chunk_ids: list[str], ranked_chunk_ids: list[str], k: int
     )
     ideal_hits = min(len(relevant), k)
     ideal_dcg = sum(
-        1.0 / math.log2(rank + 1)
-        for rank in range(1, ideal_hits + 1)
+        1.0 / math.log2(rank + 1) for rank in range(1, ideal_hits + 1)
     )
     return dcg / ideal_dcg if ideal_dcg else 0.0
 
@@ -167,7 +182,9 @@ def evaluate_rankings(
     if not examples:
         raise ValueError("At least one evaluation example is required.")
     if len(examples) != len(rankings):
-        raise ValueError("There must be exactly one ranking for each evaluation example.")
+        raise ValueError(
+            "There must be exactly one ranking for each evaluation example."
+        )
     if not ks or any(k < 1 for k in ks) or len(set(ks)) != len(ks):
         raise ValueError("ks must contain unique positive integers.")
 

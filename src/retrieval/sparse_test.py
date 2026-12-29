@@ -1,3 +1,5 @@
+"""Tests for persisted BM25 index loading and sparse retrieval."""
+
 from __future__ import annotations
 
 import pickle
@@ -30,7 +32,6 @@ class TestTokenize(unittest.TestCase):
             ["postgresql", "failover", "err_connection_reset", "retry", "10x"],
         )
 
-
 class TestSparseRetriever(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
@@ -46,7 +47,12 @@ class TestSparseRetriever(unittest.TestCase):
         self.retriever._data = {
             "bm25": bm25,
             "chunk_ids": ["zero", "best", "second", "negative"],
-            "payloads": [None, first_payload, {"content": "next"}, {"content": "negative"}],
+            "payloads": [
+                None,
+                first_payload,
+                {"content": "next"},
+                {"content": "negative"},
+            ],
         }
 
         results = self.retriever.search("Patroni, FAILOVER!", top_k=2)

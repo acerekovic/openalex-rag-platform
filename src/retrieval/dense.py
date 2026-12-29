@@ -1,3 +1,5 @@
+"""Dense embedding and vector-search adapters backed by Qdrant."""
+
 from __future__ import annotations
 
 from threading import Lock
@@ -41,8 +43,9 @@ class DenseEncoder:
                         self._model = SentenceTransformer(self.model_name)
                     except ImportError as e:
                         raise ImportError(
-                            "sentence-transformers is required for DenseEncoder. "
-                            "Install it via `pip install sentence-transformers`."
+                            "sentence-transformers is required for "
+                            "DenseEncoder. Install it via "
+                            "`pip install sentence-transformers`."
                         ) from e
         return self._model
 
@@ -71,6 +74,14 @@ class DenseRetriever:
         collection_name: str | None = None,
         encoder: DenseEncoder | None = None,
     ) -> None:
+        """Initializes dense retrieval dependencies.
+
+        Args:
+            qdrant_url: Optional Qdrant URL, defaulting to application settings.
+            client: Optional existing Qdrant client.
+            collection_name: Optional collection name, defaulting to settings.
+            encoder: Optional dense text encoder.
+        """
         if client is None:
             settings = get_settings()
             qdrant_url = qdrant_url or settings.qdrant_url
@@ -84,11 +95,14 @@ class DenseRetriever:
 
     @property
     def client(self) -> QdrantClient:
+        """Returns the lazily initialized Qdrant client."""
         if self._client is None:
             self._client = QdrantClient(url=self.qdrant_url)
         return self._client
 
-    def search(self, query: str, top_k: int = 5) -> list[tuple[str, float, dict[str, Any]]]:
+    def search(
+        self, query: str, top_k: int = 5
+    ) -> list[tuple[str, float, dict[str, Any]]]:
         """Search the dense vector collection.
 
         Args:
@@ -110,7 +124,8 @@ class DenseRetriever:
             existing = {c.name for c in collections_res.collections}
             if self.collection_name not in existing:
                 raise DenseCollectionMissing(
-                    f"Qdrant collection {self.collection_name!r} does not exist."
+                    f"Qdrant collection {self.collection_name!r} "
+                    "does not exist."
                 )
         except Exception as e:
             if isinstance(e, DenseRetrievalUnavailable):
@@ -131,7 +146,9 @@ class DenseRetriever:
                 limit=top_k,
             )
         except Exception as e:
-            raise DenseRetrievalUnavailable("Qdrant dense search failed.") from e
+            raise DenseRetrievalUnavailable(
+                "Qdrant dense search failed."
+            ) from e
 
         results: list[tuple[str, float, dict[str, Any]]] = []
         for point in res.points:

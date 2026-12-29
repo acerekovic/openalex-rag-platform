@@ -1,3 +1,5 @@
+"""Run dense, sparse, and hybrid retrieval against labeled queries."""
+
 from __future__ import annotations
 
 import argparse
@@ -13,7 +15,11 @@ from typing import Any
 from qdrant_client import QdrantClient
 
 from src.core.config import get_settings
-from src.evaluation.metrics import EvaluationExample, evaluate_rankings, load_eval_dataset
+from src.evaluation.metrics import (
+    EvaluationExample,
+    evaluate_rankings,
+    load_eval_dataset,
+)
 from src.indexing.vector import DualIndexer
 from src.processing.documents import MarkdownChunker
 from src.retrieval.dense import DenseEncoder, DenseRetriever
@@ -24,6 +30,14 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def file_sha256(path: Path) -> str:
+    """Calculates the SHA-256 digest of a file.
+
+    Args:
+        path: File to read.
+
+    Returns:
+        The lowercase hexadecimal digest.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as source:
         for block in iter(lambda: source.read(65536), b""):
@@ -32,6 +46,14 @@ def file_sha256(path: Path) -> str:
 
 
 def project_relative_path(path: Path) -> str:
+    """Returns a project-relative path when the target is inside the project.
+
+    Args:
+        path: Path to render.
+
+    Returns:
+        A POSIX project-relative path, or the resolved absolute path otherwise.
+    """
     try:
         return path.resolve().relative_to(PROJECT_ROOT).as_posix()
     except ValueError:
@@ -96,9 +118,12 @@ def run_evaluation(
         )
         if metadata.degraded:
             raise RuntimeError(
-                f"Hybrid retrieval unexpectedly degraded for query: {example.query!r}"
+                "Hybrid retrieval unexpectedly degraded for query: "
+                f"{example.query!r}"
             )
-        rankings["hybrid"].append([result.chunk_id for result in hybrid_results])
+        rankings["hybrid"].append(
+            [result.chunk_id for result in hybrid_results]
+        )
 
     return {
         mode: evaluate_rankings(examples, mode_rankings, ks)
@@ -136,8 +161,8 @@ def build_evaluation_report(
         Corpus details and evaluation metrics for each retrieval mode.
 
     Raises:
-        ValueError: If no corpus files exist, cutoffs are invalid, or labels refer
-            to chunks missing from the corpus.
+        ValueError: If no corpus files exist, cutoffs are invalid, or labels
+            refer to chunks missing from the corpus.
         RuntimeError: If either index cannot be created or loaded.
     """
     if not ks or any(k < 1 for k in ks) or len(set(ks)) != len(ks):
@@ -149,9 +174,7 @@ def build_evaluation_report(
 
     chunker = MarkdownChunker()
     corpus_chunks = [
-        chunk
-        for path in corpus_files
-        for chunk in chunker.chunk_file(path)
+        chunk for path in corpus_files for chunk in chunker.chunk_file(path)
     ]
     corpus_chunk_ids = {chunk.chunk_id for chunk in corpus_chunks}
     missing_ids = sorted(
@@ -186,7 +209,9 @@ def build_evaluation_report(
 
     sparse_retriever = SparseRetriever(index_path=bm25_index_path)
     if not sparse_retriever.reload():
-        raise RuntimeError(f"Sparse evaluation index was not created at {bm25_index_path}.")
+        raise RuntimeError(
+            f"Sparse evaluation index was not created at {bm25_index_path}."
+        )
     dense_retriever = DenseRetriever(
         client=qdrant_client,
         collection_name=collection_name,
@@ -237,8 +262,16 @@ def git_revision() -> str | None:
 
 
 def parse_args() -> argparse.Namespace:
+    """Parses command-line arguments for a baseline evaluation.
+
+    Returns:
+        The parsed dataset, corpus, metric cutoff, and output options.
+    """
     parser = argparse.ArgumentParser(
-        description="Evaluate dense, sparse, and hybrid retrieval against labeled queries."
+        description=(
+            "Evaluate dense, sparse, and hybrid retrieval against "
+            "labeled queries."
+        )
     )
     parser.add_argument(
         "--dataset",
@@ -250,7 +283,9 @@ def parse_args() -> argparse.Namespace:
         "--corpus",
         type=Path,
         required=True,
-        help="Markdown corpus directory to index into isolated temporary stores.",
+        help=(
+            "Markdown corpus directory to index into isolated temporary stores."
+        ),
     )
     parser.add_argument(
         "--k",
@@ -268,8 +303,13 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    """Runs a baseline evaluation and writes the configured report."""
     args = parse_args()
-    if not args.k or any(k < 1 for k in args.k) or len(set(args.k)) != len(args.k):
+    if (
+        not args.k
+        or any(k < 1 for k in args.k)
+        or len(set(args.k)) != len(args.k)
+    ):
         raise SystemExit("--k values must be unique positive integers.")
 
     dataset_path = args.dataset.resolve()
@@ -279,7 +319,9 @@ def main() -> None:
     corpus_dir = args.corpus.resolve()
     qdrant_client = QdrantClient(":memory:")
     try:
-        with tempfile.TemporaryDirectory(prefix="openalex-rag-eval-") as temp_dir:
+        with tempfile.TemporaryDirectory(
+            prefix="openalex-rag-eval-"
+        ) as temp_dir:
             bm25_index_path = Path(temp_dir) / "bm25.pkl"
             evaluation = build_evaluation_report(
                 examples,

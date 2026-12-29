@@ -1,15 +1,23 @@
+"""Tests for hybrid retrieval and backend fallback behavior."""
+
 from __future__ import annotations
 
 import unittest
 from unittest.mock import MagicMock, patch
 
-from src.retrieval.dense import DenseCollectionMissing, DenseRetrievalUnavailable
+from src.retrieval.dense import (
+    DenseCollectionMissing,
+    DenseRetrievalUnavailable,
+)
 from src.retrieval.hybrid import (
     HybridRetriever,
     RetrievalUnavailableError,
     compute_rrf_scores,
 )
-from src.retrieval.sparse import SparseIndexMissingError, SparseIndexUnavailableError
+from src.retrieval.sparse import (
+    SparseIndexMissingError,
+    SparseIndexUnavailableError,
+)
 
 
 class TestComputeRrfScores(unittest.TestCase):
@@ -82,7 +90,11 @@ class TestHybridRetriever(unittest.TestCase):
         }
         self.dense.search.return_value = [
             ("shared", 0.912345, dense_payload),
-            ("dense-only", 0.8, {"doc_id": "doc-dense", "content": "Dense only"}),
+            (
+                "dense-only",
+                0.8,
+                {"doc_id": "doc-dense", "content": "Dense only"},
+            ),
         ]
         self.sparse.search.return_value = [
             (
@@ -121,11 +133,17 @@ class TestHybridRetriever(unittest.TestCase):
         self.assertEqual(retrieval.warnings, [])
 
         self.dense.search.assert_called_once_with("replica promotion", top_k=20)
-        self.sparse.search.assert_called_once_with("replica promotion", top_k=20)
+        self.sparse.search.assert_called_once_with(
+            "replica promotion", top_k=20
+        )
 
     def test_weight_overrides_are_used_in_scores_and_debug_info(self) -> None:
-        self.dense.search.return_value = [("dense", 0.9, {"doc_id": "d", "content": "dense"})]
-        self.sparse.search.return_value = [("sparse", 3.0, {"doc_id": "s", "content": "sparse"})]
+        self.dense.search.return_value = [
+            ("dense", 0.9, {"doc_id": "d", "content": "dense"})
+        ]
+        self.sparse.search.return_value = [
+            ("sparse", 3.0, {"doc_id": "s", "content": "sparse"})
+        ]
 
         results, debug_info, retrieval = self.retriever.retrieve(
             "query",
@@ -135,7 +153,9 @@ class TestHybridRetriever(unittest.TestCase):
             sparse_weight_override=0.5,
         )
 
-        self.assertEqual([result.chunk_id for result in results], ["dense", "sparse"])
+        self.assertEqual(
+            [result.chunk_id for result in results], ["dense", "sparse"]
+        )
         self.assertEqual(results[0].score, round(3.0 / 11, 6))
         self.assertEqual(results[1].score, round(0.5 / 11, 6))
         self.assertEqual(
@@ -162,11 +182,15 @@ class TestHybridRetriever(unittest.TestCase):
         )
         self.assertFalse(retrieval.degraded)
 
-    def test_retrieve_returns_no_results_when_both_searches_are_empty(self) -> None:
+    def test_retrieve_returns_no_results_when_both_searches_are_empty(
+        self,
+    ) -> None:
         self.dense.search.return_value = []
         self.sparse.search.return_value = []
 
-        results, debug_info, retrieval = self.retriever.retrieve("query", debug=True)
+        results, debug_info, retrieval = self.retriever.retrieve(
+            "query", debug=True
+        )
 
         self.assertEqual(results, [])
         self.assertEqual(
@@ -181,7 +205,9 @@ class TestHybridRetriever(unittest.TestCase):
         self.assertFalse(retrieval.degraded)
         self.assertEqual(retrieval.executed_mode, "hybrid")
 
-    def test_dense_failure_falls_back_to_sparse_and_marks_degradation(self) -> None:
+    def test_dense_failure_falls_back_to_sparse_and_marks_degradation(
+        self,
+    ) -> None:
         self.dense.search.side_effect = DenseRetrievalUnavailable("offline")
         self.sparse.search.return_value = [
             ("sparse-1", 2.0, {"doc_id": "doc", "content": "keyword match"})
@@ -194,7 +220,9 @@ class TestHybridRetriever(unittest.TestCase):
         self.assertTrue(retrieval.degraded)
         self.assertEqual(retrieval.warnings, ["dense_unreachable"])
 
-    def test_sparse_missing_falls_back_to_dense_and_marks_degradation(self) -> None:
+    def test_sparse_missing_falls_back_to_dense_and_marks_degradation(
+        self,
+    ) -> None:
         self.dense.search.return_value = [
             ("dense-1", 0.9, {"doc_id": "doc", "content": "semantic match"})
         ]
@@ -220,7 +248,9 @@ class TestHybridRetriever(unittest.TestCase):
         self.assertIn("sparse: missing_index", str(error.exception))
 
     def test_strict_policy_rejects_degraded_fallback(self) -> None:
-        self.dense.search.side_effect = DenseCollectionMissing("missing collection")
+        self.dense.search.side_effect = DenseCollectionMissing(
+            "missing collection"
+        )
         self.sparse.search.return_value = [
             ("sparse-1", 2.0, {"doc_id": "doc", "content": "keyword match"})
         ]
@@ -235,7 +265,9 @@ class TestHybridRetriever(unittest.TestCase):
         self.dense.search.return_value = [
             ("dense-1", 0.9, {"doc_id": "doc", "content": "semantic match"})
         ]
-        self.sparse.search.side_effect = SparseIndexUnavailableError("corrupt index")
+        self.sparse.search.side_effect = SparseIndexUnavailableError(
+            "corrupt index"
+        )
 
         results, _, retrieval = self.retriever.retrieve("semantic")
 

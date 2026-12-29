@@ -1,3 +1,5 @@
+"""Tests for the OpenAlex snapshot ingestion pipeline."""
+
 from __future__ import annotations
 
 import json
@@ -20,7 +22,9 @@ def test_pipeline_requires_local_jsonl_snapshot() -> None:
     assert not hasattr(args, "search")
 
 
-def test_load_jsonl_works_reads_object_records_and_skips_blank_lines(tmp_path: Path) -> None:
+def test_load_jsonl_works_reads_object_records_and_skips_blank_lines(
+    tmp_path: Path,
+) -> None:
     snapshot = tmp_path / "works.jsonl"
     snapshot.write_text('{"id":"W1"}\n\n{"id":"W2"}\n', encoding="utf-8")
 
@@ -35,9 +39,13 @@ def test_load_jsonl_works_reports_invalid_json_line(tmp_path: Path) -> None:
         load_jsonl_works(snapshot)
 
 
-def test_load_jsonl_works_requires_each_record_to_be_an_object(tmp_path: Path) -> None:
+def test_load_jsonl_works_requires_each_record_to_be_an_object(
+    tmp_path: Path,
+) -> None:
     snapshot = tmp_path / "works.jsonl"
-    snapshot.write_text(json.dumps(["not", "a", "work"]) + "\n", encoding="utf-8")
+    snapshot.write_text(
+        json.dumps(["not", "a", "work"]) + "\n", encoding="utf-8"
+    )
 
     with pytest.raises(ValueError, match="JSON object on line 1"):
         load_jsonl_works(snapshot)

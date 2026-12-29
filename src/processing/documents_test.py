@@ -1,3 +1,5 @@
+"""Tests for OpenAlex record preparation and document chunking."""
+
 from __future__ import annotations
 
 import unittest
@@ -13,6 +15,7 @@ try:
     )
 except ModuleNotFoundError:
     import sys
+
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
     from src.processing.documents import (
         MarkdownChunker,
@@ -26,14 +29,18 @@ class TestMarkdownChunker(unittest.TestCase):
     def setUp(self) -> None:
         self.chunker = MarkdownChunker(max_chunk_chars=600)
         # Load a representative Markdown fixture from the processing package.
-        resource_path = resources.files("src.processing") / "testdata" / "W1000000001.md"
+        resource_path = (
+            resources.files("src.processing") / "testdata" / "W1000000001.md"
+        )
         self.sample_file = Path(str(resource_path))
 
     def test_chunk_real_file_on_disk(self) -> None:
-        """Tests that chunk_file reads a markdown fixture and returns valid DocumentChunks."""
+        """Tests that chunk_file reads a fixture and returns valid chunks."""
         chunks = self.chunker.chunk_file(self.sample_file)
 
-        self.assertGreater(len(chunks), 0, "Should have created chunks from the sample file.")
+        self.assertGreater(
+            len(chunks), 0, "Should have created chunks from the sample file."
+        )
 
         # Verify doc_id is derived from the file stem
         for chunk in chunks:
@@ -59,23 +66,31 @@ class TestMarkdownChunker(unittest.TestCase):
         )
 
     def test_code_fences_preserved_from_file(self) -> None:
-        """Verifies code blocks in Markdown are preserved inside their chunks."""
+        """Verifies Markdown code blocks are preserved in chunks."""
         chunks = self.chunker.chunk_file(self.sample_file)
 
-        code_chunks = [chunk for chunk in chunks if "related_works =" in chunk.content]
+        code_chunks = [
+            chunk for chunk in chunks if "related_works =" in chunk.content
+        ]
         self.assertEqual(len(code_chunks), 1)
         self.assertTrue(code_chunks[0].metadata["has_code"])
         self.assertIn("```python", code_chunks[0].content)
 
     def test_chunk_text_matches_explicit_expected_chunks(self) -> None:
-        """Checks supplied doc_id and chunk output against known input and expected values."""
+        """Checks the supplied document ID and expected chunk content."""
         doc_id = "W1000000003"
         content = "# Research Work\n\nIntro text.\n\n## Findings\n\nKey result."
 
         chunks = self.chunker.chunk_text(content=content, doc_id=doc_id)
 
         actual = [
-            (chunk.chunk_id, chunk.doc_id, chunk.content, chunk.section_path, chunk.metadata)
+            (
+                chunk.chunk_id,
+                chunk.doc_id,
+                chunk.content,
+                chunk.section_path,
+                chunk.metadata,
+            )
             for chunk in chunks
         ]
         expected = [
@@ -116,7 +131,9 @@ class TestMarkdownChunker(unittest.TestCase):
         self.assertIn("A study", chunks[0].content)
         self.assertTrue(chunks[0].content.startswith("Title: Graph retrieval"))
         self.assertNotIn("#", chunks[0].content)
-        self.assertEqual(chunks[0].metadata["openalex_id"], "https://openalex.org/W123")
+        self.assertEqual(
+            chunks[0].metadata["openalex_id"], "https://openalex.org/W123"
+        )
         self.assertEqual(chunks[0].metadata["abstract"], "A study")
         self.assertEqual(
             chunks[0].metadata["referenced_works"],
@@ -160,10 +177,18 @@ class TestMarkdownChunker(unittest.TestCase):
                 "publication_year": 2024,
                 "abstract_inverted_index": {"A": [0], "study": [1]},
                 "authorships": [
-                    {"author": {"id": "https://openalex.org/A1", "display_name": "Ada"}}
+                    {
+                        "author": {
+                            "id": "https://openalex.org/A1",
+                            "display_name": "Ada",
+                        }
+                    }
                 ],
                 "topics": [
-                    {"id": "https://openalex.org/T1", "display_name": "Retrieval"}
+                    {
+                        "id": "https://openalex.org/T1",
+                        "display_name": "Retrieval",
+                    }
                 ],
                 "referenced_works": ["https://openalex.org/W456"],
                 "primary_location": {
@@ -177,7 +202,9 @@ class TestMarkdownChunker(unittest.TestCase):
         self.assertEqual(work["abstract"], "A study")
         self.assertEqual(work["authors"][0]["name"], "Ada")
         self.assertEqual(work["topics"][0]["name"], "Retrieval")
-        self.assertEqual(work["referenced_works"], ["https://openalex.org/W456"])
+        self.assertEqual(
+            work["referenced_works"], ["https://openalex.org/W456"]
+        )
         self.assertEqual(work["source"], "Journal of Examples")
 
     def test_chunk_file_uses_supplied_doc_id(self) -> None:
@@ -203,9 +230,13 @@ class TestMarkdownChunker(unittest.TestCase):
         )
 
     def test_missing_file_raises_error(self) -> None:
-        """Verifies attempting to chunk a non-existent file raises FileNotFoundError."""
+        """Verifies chunking a missing file raises FileNotFoundError."""
         non_existent_file = Path(
-            str(resources.files("src.processing") / "testdata" / "does_not_exist.md")
+            str(
+                resources.files("src.processing")
+                / "testdata"
+                / "does_not_exist.md"
+            )
         )
         with self.assertRaises(FileNotFoundError):
             self.chunker.chunk_file(non_existent_file)

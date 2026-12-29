@@ -1,3 +1,5 @@
+"""Build and query the OpenAlex knowledge graph in Neo4j."""
+
 from __future__ import annotations
 
 import re
@@ -13,11 +15,16 @@ class GraphRetrievalUnavailableError(RuntimeError):
 
 
 class Neo4jGraphStore:
-    """Load an OpenAlex knowledge graph and retrieve works through graph links."""
+    """Loads an OpenAlex knowledge graph and retrieves works through links."""
 
     INDEX_NAME = "openalex_work_text"
 
     def __init__(self, driver: Any) -> None:
+        """Initializes the graph store with an existing Neo4j driver.
+
+        Args:
+            driver: Neo4j driver used for sessions and transactions.
+        """
         self.driver = driver
 
     @classmethod
@@ -27,16 +34,33 @@ class Neo4jGraphStore:
         username: str,
         password: str,
     ) -> Neo4jGraphStore:
+        """Connects to Neo4j and returns a graph store.
+
+        Args:
+            uri: Neo4j connection URI.
+            username: Database username.
+            password: Database password.
+
+        Returns:
+            Graph store backed by the connected Neo4j driver.
+
+        Raises:
+            ImportError: If the Neo4j driver package is unavailable.
+        """
         try:
             from neo4j import GraphDatabase
         except ImportError as exc:
-            raise ImportError("Install the neo4j package to use GraphRAG.") from exc
+            raise ImportError(
+                "Install the neo4j package to use GraphRAG."
+            ) from exc
         return cls(GraphDatabase.driver(uri, auth=(username, password)))
 
     def close(self) -> None:
+        """Closes the underlying Neo4j driver."""
         self.driver.close()
 
     def ensure_schema(self) -> None:
+        """Creates the graph constraints and indexes required for retrieval."""
         statements = (
             "CREATE CONSTRAINT work_id_unique IF NOT EXISTS "
             "FOR (w:Work) REQUIRE w.openalex_id IS UNIQUE",
@@ -54,6 +78,12 @@ class Neo4jGraphStore:
 
     @staticmethod
     def _write_batch(tx: Any, works: list[dict[str, Any]]) -> None:
+        """Writes prepared works and their graph relationships in a transaction.
+
+        Args:
+            tx: Active Neo4j transaction.
+            works: Prepared works to create or update.
+        """
         tx.run(
             """
             UNWIND $works AS work
@@ -104,7 +134,9 @@ class Neo4jGraphStore:
             works=works,
         ).consume()
 
-    def load_works(self, raw_works: list[dict[str, Any]], batch_size: int = 100) -> int:
+    def load_works(
+        self, raw_works: list[dict[str, Any]], batch_size: int = 100
+    ) -> int:
         """Prepare and load raw OpenAlex records.
 
         Args:
@@ -147,6 +179,14 @@ class Neo4jGraphStore:
 
     @staticmethod
     def _search_terms(query: str) -> str:
+        """Extracts unique alphanumeric search terms from a query.
+
+        Args:
+            query: User query text.
+
+        Returns:
+            Up to twelve unique lowercase terms joined by spaces.
+        """
         terms = re.findall(r"[A-Za-z0-9]+", query.lower())
         return " ".join(dict.fromkeys(terms[:12]))
 
@@ -155,6 +195,19 @@ class Neo4jGraphStore:
         query: str,
         top_k: int = 5,
     ) -> list[tuple[str, float, dict[str, Any]]]:
+        """Retrieves full-text seeds and their one-hop graph neighbors.
+
+        Args:
+            query: Text used to find full-text seed works.
+            top_k: Maximum number of works to return.
+
+        Returns:
+            Work IDs, graph scores, and work metadata in score order.
+
+        Raises:
+            ValueError: If ``top_k`` is less than one.
+            GraphRetrievalUnavailableError: If Neo4j cannot serve the query.
+        """
         if top_k < 1:
             raise ValueError("top_k must be positive")
         search_terms = self._search_terms(query)
@@ -173,7 +226,7 @@ class Neo4jGraphStore:
                     """,
                     index_name=self.INDEX_NAME,
                     search_query=search_terms,
-                    limit=max(top_k, top_k * 2),
+                    limit=top_k * 2,
                 ).data()
                 if not seed_records:
                     return []
@@ -187,13 +240,15 @@ class Neo4jGraphStore:
                     (seed)-[:AUTHORED_BY|HAS_TOPIC]-(entity)
                           -[:AUTHORED_BY|HAS_TOPIC]-(related:Work)
                 WITH hit, seed,
-                     collect(DISTINCT cited) + collect(DISTINCT related) AS neighbors
+                     collect(DISTINCT cited) + collect(DISTINCT related)
+                         AS neighbors
                 UNWIND [seed] + neighbors AS candidate
                 WITH hit, seed, candidate
                 WHERE candidate IS NOT NULL
                 WITH candidate,
                      max(CASE
-                         WHEN candidate.openalex_id = seed.openalex_id THEN hit.score
+                         WHEN candidate.openalex_id = seed.openalex_id
+                         THEN hit.score
                          ELSE hit.score * 0.5
                      END) AS score
                 OPTIONAL MATCH (candidate)-[:AUTHORED_BY]->(author:Author)
@@ -203,9 +258,11 @@ class Neo4jGraphStore:
                        candidate.publication_year AS publication_year,
                        candidate.cited_by_count AS cited_by_count,
                        candidate.source AS source,
-                       collect(DISTINCT CASE WHEN author IS NULL THEN null ELSE {
-                           id: author.openalex_id, name: author.name
-                       } END) AS authors,
+                       collect(DISTINCT CASE WHEN author IS NULL THEN null
+                           ELSE {
+                               id: author.openalex_id, name: author.name
+                           }
+                       END) AS authors,
                        score
                 ORDER BY score DESC
                 LIMIT $limit
@@ -227,7 +284,11 @@ class Neo4jGraphStore:
                 (
                     work_id.rstrip("/").rsplit("/", 1)[-1],
                     float(item.get("score") or 0.0),
-                    {key: value for key, value in item.items() if key != "score"},
+                    {
+                        key: value
+                        for key, value in item.items()
+                        if key != "score"
+                    },
                 )
             )
         return results

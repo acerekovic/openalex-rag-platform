@@ -1,4 +1,6 @@
-from typing import Any, Optional
+"""Fuse dense and sparse search results for hybrid retrieval."""
+
+from typing import Any, Literal, Optional
 
 from src.api.schemas import RetrievalMetadata, RetrievedChunk
 from src.core.config import get_settings
@@ -18,6 +20,12 @@ class RetrievalUnavailableError(RuntimeError):
     """Raised when policy does not allow serving a partial retrieval result."""
 
     def __init__(self, dense_status: str, sparse_status: str) -> None:
+        """Initializes the error with each backend's availability status.
+
+        Args:
+            dense_status: Status reported by dense retrieval.
+            sparse_status: Status reported by sparse retrieval.
+        """
         super().__init__(
             "No permitted retrieval path is available "
             f"(dense: {dense_status}; sparse: {sparse_status})."
@@ -64,13 +72,30 @@ class HybridRetriever:
         dense_weight: Optional[float] = None,
         sparse_weight: Optional[float] = None,
     ) -> None:
+        """Initializes hybrid retrieval with its backends and RRF settings.
+
+        Args:
+            dense_retriever: Optional dense vector retriever.
+            sparse_retriever: Optional sparse BM25 retriever.
+            k: Optional RRF smoothing constant; defaults to settings.
+            dense_weight: Optional dense contribution weight.
+            sparse_weight: Optional sparse contribution weight.
+        """
         self.dense_retriever = dense_retriever
         self.sparse_retriever = sparse_retriever
         if k is None or dense_weight is None or sparse_weight is None:
             settings = get_settings()
             k = k if k is not None else settings.rrf_k
-            dense_weight = dense_weight if dense_weight is not None else settings.dense_weight
-            sparse_weight = sparse_weight if sparse_weight is not None else settings.sparse_weight
+            dense_weight = (
+                dense_weight
+                if dense_weight is not None
+                else settings.dense_weight
+            )
+            sparse_weight = (
+                sparse_weight
+                if sparse_weight is not None
+                else settings.sparse_weight
+            )
 
         self.k = k
         self.dense_weight = dense_weight
@@ -83,8 +108,10 @@ class HybridRetriever:
         debug: bool = False,
         dense_weight_override: Optional[float] = None,
         sparse_weight_override: Optional[float] = None,
-        policy: str = "best_effort",
-    ) -> tuple[list[RetrievedChunk], Optional[dict[str, Any]], RetrievalMetadata]:
+        policy: Literal["best_effort", "strict"] = "best_effort",
+    ) -> tuple[
+        list[RetrievedChunk], Optional[dict[str, Any]], RetrievalMetadata
+    ]:
         """Retrieve and fuse dense and sparse results.
 
         Args:
@@ -92,19 +119,23 @@ class HybridRetriever:
             top_k: Maximum number of fused results to return.
             debug: Whether to include ranking details in the response.
             dense_weight_override: Optional weight overriding the dense setting.
-            sparse_weight_override: Optional weight overriding the sparse setting.
-            policy: Behavior when one or both retrieval backends are unavailable.
+            sparse_weight_override: Optional override for the sparse weight.
+            policy: Behavior when a retrieval backend is unavailable.
 
         Returns:
-            Retrieved chunks, optional debug details, and retrieval status metadata.
+            Retrieved chunks, optional debug details, and status metadata.
 
         Raises:
-            RetrievalUnavailableError: If no permitted retrieval backend is available.
+            RetrievalUnavailableError: If no permitted backend is available.
         """
         candidate_count = max(top_k * 3, 20)
         warnings: list[str] = []
-        dense_status = "ok" if self.dense_retriever is not None else "unavailable"
-        sparse_status = "ok" if self.sparse_retriever is not None else "unavailable"
+        dense_status = (
+            "ok" if self.dense_retriever is not None else "unavailable"
+        )
+        sparse_status = (
+            "ok" if self.sparse_retriever is not None else "unavailable"
+        )
         dense_candidates: list[tuple[str, float, dict[str, Any]]] = []
         sparse_candidates: list[tuple[str, float, dict[str, Any]]] = []
 
@@ -112,7 +143,9 @@ class HybridRetriever:
             warnings.append("dense_unavailable")
         else:
             try:
-                dense_candidates = self.dense_retriever.search(query, top_k=candidate_count)
+                dense_candidates = self.dense_retriever.search(
+                    query, top_k=candidate_count
+                )
             except DenseCollectionMissing:
                 dense_status = "collection_missing"
                 warnings.append("dense_collection_missing")
@@ -124,7 +157,9 @@ class HybridRetriever:
             warnings.append("sparse_index_unavailable")
         else:
             try:
-                sparse_candidates = self.sparse_retriever.search(query, top_k=candidate_count)
+                sparse_candidates = self.sparse_retriever.search(
+                    query, top_k=candidate_count
+                )
             except SparseIndexMissingError:
                 sparse_status = "missing_index"
                 warnings.append("sparse_index_missing")
@@ -152,9 +187,15 @@ class HybridRetriever:
             warnings=warnings,
         )
 
-        w_dense = dense_weight_override if dense_weight_override is not None else self.dense_weight
+        w_dense = (
+            dense_weight_override
+            if dense_weight_override is not None
+            else self.dense_weight
+        )
         w_sparse = (
-            sparse_weight_override if sparse_weight_override is not None else self.sparse_weight
+            sparse_weight_override
+            if sparse_weight_override is not None
+            else self.sparse_weight
         )
 
         dense_id_list = [item[0] for item in dense_candidates]
@@ -162,10 +203,12 @@ class HybridRetriever:
 
         # Rank maps (1-based)
         dense_rank_map = {
-            item[0]: (idx + 1, item[1], item[2]) for idx, item in enumerate(dense_candidates)
+            item[0]: (idx + 1, item[1], item[2])
+            for idx, item in enumerate(dense_candidates)
         }
         sparse_rank_map = {
-            item[0]: (idx + 1, item[1], item[2]) for idx, item in enumerate(sparse_candidates)
+            item[0]: (idx + 1, item[1], item[2])
+            for idx, item in enumerate(sparse_candidates)
         }
 
         # 3. Compute explicit RRF
@@ -176,9 +219,9 @@ class HybridRetriever:
         rrf_scores = compute_rrf_scores(rrf_inputs, k=self.k)
 
         # 4. Sort all candidates by descending RRF score
-        sorted_doc_ids = sorted(rrf_scores.keys(), key=lambda did: rrf_scores[did], reverse=True)[
-            :top_k
-        ]
+        sorted_doc_ids = sorted(
+            rrf_scores.keys(), key=lambda did: rrf_scores[did], reverse=True
+        )[:top_k]
 
         # 5. Build final structured results
         results: list[RetrievedChunk] = []
@@ -208,8 +251,12 @@ class HybridRetriever:
                     score=round(score, 6),
                     dense_rank=dense_rank,
                     sparse_rank=sparse_rank,
-                    dense_score=round(dense_score, 4) if dense_score is not None else None,
-                    sparse_score=round(sparse_score, 4) if sparse_score is not None else None,
+                    dense_score=round(dense_score, 4)
+                    if dense_score is not None
+                    else None,
+                    sparse_score=round(sparse_score, 4)
+                    if sparse_score is not None
+                    else None,
                     metadata=payload.get("metadata", {}),
                 )
             )

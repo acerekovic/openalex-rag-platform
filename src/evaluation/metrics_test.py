@@ -1,3 +1,5 @@
+"""Tests for retrieval metric calculations."""
+
 import json
 import tempfile
 import unittest
@@ -41,7 +43,9 @@ class TestRetrievalMetrics(unittest.TestCase):
         with self.assertRaises(ValueError):
             reciprocal_rank_at_k([], ["a"], 1)
 
-    def test_evaluate_rankings_returns_macro_averages_and_per_query_metrics(self) -> None:
+    def test_evaluate_rankings_returns_macro_averages_and_per_query_metrics(
+        self,
+    ) -> None:
         examples = [
             EvaluationExample("first", ["a"]),
             EvaluationExample("second", ["b", "c"]),

@@ -1,3 +1,5 @@
+"""Tests for the Ollama chat provider."""
+
 from __future__ import annotations
 
 import unittest
@@ -20,16 +22,23 @@ class TestOllamaProvider(unittest.TestCase):
         mock_client = mock_client_class.return_value.__enter__.return_value
         mock_response = MagicMock()
         mock_response.json.return_value = {
-            "message": {"content": '{"answer":"ok","citations":[],"abstained":true}'}
+            "message": {
+                "content": '{"answer":"ok","citations":[],"abstained":true}'
+            }
         }
         mock_client.post.return_value = mock_response
-        schema = {"type": "object", "properties": {"answer": {"type": "string"}}}
+        schema = {
+            "type": "object",
+            "properties": {"answer": {"type": "string"}},
+        }
 
         result = OllamaProvider(
             "http://ollama:11434/", model="test-model", timeout_s=2.5
         ).generate("prompt", schema)
 
-        self.assertEqual(result, '{"answer":"ok","citations":[],"abstained":true}')
+        self.assertEqual(
+            result, '{"answer":"ok","citations":[],"abstained":true}'
+        )
         mock_client_class.assert_called_once_with(timeout=2.5)
         mock_client.post.assert_called_once_with(
             "http://ollama:11434/api/chat",
@@ -45,10 +54,14 @@ class TestOllamaProvider(unittest.TestCase):
     def test_rejects_non_positive_timeout(self) -> None:
         """Reject a timeout that cannot represent a positive wait duration."""
         with self.assertRaisesRegex(ValueError, "greater than zero"):
-            OllamaProvider("http://ollama:11434", model="test-model", timeout_s=0)
+            OllamaProvider(
+                "http://ollama:11434", model="test-model", timeout_s=0
+            )
 
     @patch("src.inference.ollama.httpx.Client")
-    def test_surfaces_connection_errors(self, mock_client_class: MagicMock) -> None:
+    def test_surfaces_connection_errors(
+        self, mock_client_class: MagicMock
+    ) -> None:
         """Include connection failure details in the reported provider error."""
         mock_client = mock_client_class.return_value.__enter__.return_value
         mock_client.post.side_effect = httpx.ConnectError("connection refused")
@@ -61,13 +74,16 @@ class TestOllamaProvider(unittest.TestCase):
             )
 
     @patch("src.inference.ollama.httpx.Client")
-    def test_reports_request_timeouts(self, mock_client_class: MagicMock) -> None:
-        """Report timeout type and configured duration when a request times out."""
+    def test_reports_request_timeouts(
+        self, mock_client_class: MagicMock
+    ) -> None:
+        """Reports timeout type and configured duration on timeout."""
         mock_client = mock_client_class.return_value.__enter__.return_value
         mock_client.post.side_effect = httpx.ReadTimeout("request timed out")
 
         with self.assertRaisesRegex(
-            AnswerGenerationError, "timed out after 12 seconds \\(ReadTimeout\\)"
+            AnswerGenerationError,
+            "timed out after 12 seconds \\(ReadTimeout\\)",
         ):
             OllamaProvider(
                 "http://ollama:11434",
@@ -76,10 +92,14 @@ class TestOllamaProvider(unittest.TestCase):
             ).generate("prompt", {})
 
     @patch("src.inference.ollama.httpx.Client")
-    def test_reports_http_status_errors(self, mock_client_class: MagicMock) -> None:
+    def test_reports_http_status_errors(
+        self, mock_client_class: MagicMock
+    ) -> None:
         """Report the HTTP response status returned by Ollama."""
         mock_client = mock_client_class.return_value.__enter__.return_value
-        response = httpx.Response(503, request=httpx.Request("POST", "http://ollama"))
+        response = httpx.Response(
+            503, request=httpx.Request("POST", "http://ollama")
+        )
         mock_client.post.return_value.raise_for_status.side_effect = (
             httpx.HTTPStatusError(
                 "service unavailable",
@@ -94,7 +114,9 @@ class TestOllamaProvider(unittest.TestCase):
             )
 
     @patch("src.inference.ollama.httpx.Client")
-    def test_rejects_missing_message_content(self, mock_client_class: MagicMock) -> None:
+    def test_rejects_missing_message_content(
+        self, mock_client_class: MagicMock
+    ) -> None:
         """Reject responses without the generated message content field."""
         mock_client = mock_client_class.return_value.__enter__.return_value
         mock_client.post.return_value.json.return_value = {"message": {}}
